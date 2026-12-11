@@ -70,10 +70,16 @@ def find_browser() -> str | None:
     return None
 
 
+# Linux CI (GitHub runner, containers): Chrome's sandbox often can't start there (no user namespaces, or root),
+# and /dev/shm is small. These pages are our own local test pages, so running them without the sandbox is fine.
+LINUX_FLAGS = ["--no-sandbox", "--disable-dev-shm-usage"] if sys.platform.startswith("linux") else []
+
+
 class Shooter:
     def __init__(self, browser, port, out, profile):
         self.browser, self.port, self.out, self.profile = browser, port, out, profile
         self.taken = []
+        self.last_err = ""
 
     def url(self, page):
         return page if page.startswith(("http:", "file:")) else f"http://127.0.0.1:{self.port}{page}"
@@ -81,10 +87,11 @@ class Shooter:
     def dump(self, page, budget=5000) -> str:
         """The page's DOM after scripts ran (headless, nothing on screen)."""
         args = [self.browser, "--headless=new", "--disable-gpu", "--mute-audio", "--no-first-run",
-                "--no-default-browser-check", f"--user-data-dir={self.profile}",
+                "--no-default-browser-check", f"--user-data-dir={self.profile}", *LINUX_FLAGS,
                 f"--virtual-time-budget={budget}", "--dump-dom", self.url(page)]
         flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
         r = subprocess.run(args, capture_output=True, timeout=90, creationflags=flags)
+        self.last_err = r.stderr.decode("utf-8", "replace")[-800:]
         return r.stdout.decode("utf-8", "replace")
 
     def shot(self, name, page="/show/?once=1&test=1", size="1920,1080", scale=1, budget=3000):
@@ -92,7 +99,7 @@ class Shooter:
         if os.path.exists(path):
             os.remove(path)
         args = [self.browser, "--headless=new", "--disable-gpu", "--mute-audio", "--no-first-run",
-                "--hide-scrollbars", "--no-default-browser-check", f"--user-data-dir={self.profile}",
+                "--hide-scrollbars", "--no-default-browser-check", f"--user-data-dir={self.profile}", *LINUX_FLAGS,
                 f"--window-size={size}", f"--force-device-scale-factor={scale}",
                 f"--virtual-time-budget={budget}", f"--screenshot={path}", self.url(page)]
         flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
