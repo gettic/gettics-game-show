@@ -1,0 +1,24 @@
+# Build output and caches
+.pio/
+build/
+dist/
+node_modules/
+__pycache__/
+*.pyc
+
+# Editor folders
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+.DS_Store
+
+# Secrets
+.env*
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+credentials*.json
+.dev.vars
