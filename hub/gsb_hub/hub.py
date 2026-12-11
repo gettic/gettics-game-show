@@ -108,7 +108,7 @@ class Hub:
     # --- hub-level commands (they touch files) -----------------------------------
     def _load_quiz_file(self, quiz_id: str) -> dict:
         if not quiz_mod.valid_id(quiz_id):
-            raise CommandError("bad quiz id")
+            raise CommandError("That quiz can't be found.")
         try:
             return quiz_mod.load(os.path.join(self.quiz_dir, quiz_id))
         except quiz_mod.QuizError as e:

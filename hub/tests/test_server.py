@@ -1,4 +1,4 @@
-﻿"""End to end: hub + web server + fake radio over TCP, driven over HTTP like the pages will.
+"""End to end: hub + web server + fake radio over TCP, driven over HTTP like the pages will.
 Uses a temporary TEST data folder and a fake password; nothing on screen, no sound."""
 import http.client
 import json
@@ -335,7 +335,7 @@ class ServerTest(unittest.TestCase):
             self.assertEqual((st, info["on_box"], info["busy"]), (200, False, False))
             st, obj, _ = self.req("POST", "/api/system/update", {})          # a PC test run: not on the box
             self.assertEqual(st, 400)
-            self.assertIn("only work on the hub box", obj["error"])
+            self.assertIn("only work on the hub itself", obj["error"])
             run = os.path.join(self.tmp.path, "run")
             os.makedirs(run)
             os.environ["GSB_RUN_DIR"] = run
@@ -348,6 +348,37 @@ class ServerTest(unittest.TestCase):
                 self.assertEqual(json.load(f)["source"], "online")
             self.assertFalse(os.path.exists(os.path.join(run, "update.json")))   # the old result is cleared
             self.assertEqual(self.req("POST", "/api/system/update", {})[0], 400)  # already asked for
+        finally:
+            os.environ.pop("GSB_RUN_DIR", None)
+            if old is not None:
+                os.environ["GSB_RUN_DIR"] = old
+
+    def test_power_request(self):
+        """Switch off / restart only drops a one-word request file (gsb-power.service does it as root on the box)."""
+        old = os.environ.pop("GSB_RUN_DIR", None)
+        try:
+            self.assertEqual(self.req("POST", "/api/system/power", {"action": "poweroff"})[0], 401)
+            self.login()
+            st, obj, _ = self.req("POST", "/api/system/power", {"action": "poweroff"})   # a PC: nothing happens
+            self.assertEqual(st, 400)
+            self.assertIn("only works on the hub itself", obj["error"])
+            run = os.path.join(self.tmp.path, "run_power")
+            os.makedirs(run)
+            os.environ["GSB_RUN_DIR"] = run
+            self.assertEqual(self.req("POST", "/api/system/power", {"action": "rm -rf /"})[0], 400)
+            self.assertFalse(os.path.exists(os.path.join(run, "power-request")))
+            st, obj, _ = self.req("POST", "/api/system/power", {"action": "reboot"})
+            self.assertEqual((st, obj["power"]), (200, "reboot"), obj)
+            with open(os.path.join(run, "power-request")) as f:
+                self.assertEqual(f.read(), "reboot\n")
+            self.assertEqual(self.req("GET", "/api/system")[1]["power"], "reboot")
+            os.remove(os.path.join(run, "power-request"))
+            with open(os.path.join(run, "update.json"), "w") as f:              # not while an update runs
+                json.dump({"state": "installing", "msg": "x", "time": time.time()}, f)
+            st, obj, _ = self.req("POST", "/api/system/power", {"action": "poweroff"})
+            self.assertEqual(st, 400)
+            self.assertIn("update is running", obj["error"])
+            self.assertFalse(os.path.exists(os.path.join(run, "power-request")))
         finally:
             os.environ.pop("GSB_RUN_DIR", None)
             if old is not None:

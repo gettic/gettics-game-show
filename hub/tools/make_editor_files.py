@@ -71,7 +71,7 @@ def data_js() -> bytes:
         templates.append({"id": name, "title": q["title"], "description": q.get("description", ""), "quiz": clean})
     themes = {}
     troot = os.path.join(HUB, "web", "themes")
-    for name in sorted(os.listdir(troot)):
+    for name in sorted(os.listdir(troot), key=lambda n: (n != "primetime", n)):    # the default first
         p = os.path.join(troot, name, "theme.json")
         if os.path.isfile(p):
             with open(p, encoding="utf-8") as f:

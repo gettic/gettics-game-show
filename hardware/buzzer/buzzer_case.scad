@@ -18,7 +18,7 @@
 //    switch window in the side.
 //
 // Parts (each prints without supports; see "Print" notes per module):
-//   half_front, half_back  - the grip, split front/back, 6 x M3 screws
+//   half_front, half_back  - the grip, split front/back, 4 x M3 screws + 2 filament pins
 //   hatch                  - battery cover, 1 x M3 screw (+ optional M3 insert)
 //   top_cap                - holds the thumb button, 2 snap legs
 //   band                   - translucent emitter ring (natural/clear PLA)
@@ -85,7 +85,10 @@ cap_z0 = band_z0 + band_h; top_z = cap_z0 + cap_h;
 hz0 = holder_z0 - 6; hz1 = holder_z1 + 2;               // hatch opening (z)
 hr0 = hz0 - 6; hr1 = hz1 + 11;                          // hatch outline
 screw_z = hz1 + 5.5;
-seam_z = [base_h + 26, (base_h + board_z1)/2 + 6, board_z1 + 6];
+seam_z = [base_h + 26, (base_h + board_z1)/2 + 6, board_z1 + 6];   // bosses on the split plane
+seam_screw_z = [seam_z[0], seam_z[2]];   // 4 x M3: 2 near the bottom, 2 near the top (the caps' snap legs lock the ends too)
+pin_z = seam_z[1];                       // middle bosses: 1.75 mm filament pins (10 mm) keep the halves aligned
+pin_d = 2.0;                             // hole for 1.75 mm filament, GUESS clearance
 seam_x = board_w/2 + 4.5;
 ring_z = [for (z = [hz0 + 6 : 10 : hz1 - 6]) z];
 
@@ -127,9 +130,11 @@ module grip_solid() {
     }
     for (z = [col_z0 + 4, col_z1 - 4]) translate([key_x + 1, plane_y - 5, z]) rotate([-90, 0, 0]) cylinder(d = m3_pilot, h = 5.5);
     // seam screws: head from the front, pilot in the back half
-    for (s = [-1, 1], z = seam_z) translate([s*seam_x, split_y, z]) rotate([90, 0, 0]) {
+    for (s = [-1, 1], z = seam_screw_z) translate([s*seam_x, split_y, z]) rotate([90, 0, 0]) {
       translate([0, 0, -9]) cylinder(d = m3_pilot, h = 9.5);
       cylinder(d = m3_clear, h = 40); translate([0, 0, 8]) cylinder(d = m3_head, h = 40); }
+    // locating pins in the middle bosses: a 10 mm piece of 1.75 mm filament, 6 mm into each half
+    for (s = [-1, 1]) translate([s*seam_x, split_y, pin_z]) rotate([90, 0, 0]) cylinder(d = pin_d, h = 12, center = true);
     // battery hatch: opening, recess for the hatch skin, screw pilot
     translate([-hatch_hw, split_y + 0.5, hz0]) cube([2*hatch_hw, sb, hz1 - hz0]);
     intersection() {

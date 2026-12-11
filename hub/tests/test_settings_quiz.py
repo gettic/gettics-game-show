@@ -81,9 +81,11 @@ class QuizTest(unittest.TestCase):
         ]}]}
         _, errors, _ = quiz_mod.normalize(bad)
         text = " | ".join(errors)
-        for part in ("options must be 2-4", "correct must be one of", "used twice", "type must be",
-                     "needs text", "correct must be true or false", "inside the quiz folder", "points must be"):
+        for part in ("fill in 2 to 4 answers", "pick the right answer (A)", "question 2: this question is damaged",
+                     "add a question text", "pick the right answer (true or false)", "in the quiz's media folder",
+                     "points must be"):
             self.assertIn(part, text)
+        self.assertEqual(text.count("question 2: this question is damaged"), 2)   # id used twice + unknown type
 
     def test_newer_format_refused(self):
         _, errors, _ = quiz_mod.normalize({"format": 99, "rounds": []})

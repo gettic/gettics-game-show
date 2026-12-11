@@ -1,0 +1,7 @@
+[Unit]
+Description=Game show: switch off or restart (asked for on the host page)
+
+[Service]
+Type=oneshot
+Environment=GSB_RUN_DIR=/run/gsb
+ExecStart=/opt/gsb/factory/pi/files/power.sh

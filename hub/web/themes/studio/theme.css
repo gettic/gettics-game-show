@@ -1,0 +1,118 @@
+/* Theme "Modern studio". Only looks; layout comes from /show/show.css (a few positions nudged here).
+   Graphite LED wall, glass panels with 1px lines and corner ticks, one warm accent. Pi 3: no blur/backdrop-filter;
+   the LED wall, light lines and haze are baked into background.png (source: bake/background.html). */
+@font-face { font-family: "Saira"; src: url(fonts/saira/Saira-VF.ttf); font-weight: 100 900; font-stretch: 50% 125%; }
+@font-face { font-family: "Inter"; src: url(fonts/inter/Inter-VF.ttf); font-weight: 100 900; }
+
+.stage {
+  --font-display: "Saira", "DejaVu Sans", sans-serif;
+  --font-text: "Inter", "DejaVu Sans", sans-serif;
+  --ink: #eef2f8; --muted: #8592a8;
+  --line: rgba(200,220,255,.22); --line-hi: rgba(230,240,255,.75); --glass: rgba(10,15,24,.80);
+  --gold-lt: #e8cf98; --accent: #e8cf98;
+  --ok: #4fd18b; --bad: #e5535b; --warn: #ffb020;
+  --A: #d9822b; --B: #1f9fbf; --C: #b8326f; --D: #3a9a57;
+  background: #05070b url(background.png) 0 0 / 1920px 1080px no-repeat;
+  color: var(--ink); font-family: var(--font-text);
+  font-stretch: 100%;
+}
+.stage .top, .stage .sb-title, .stage .btag, .stage .open-pill, .stage .wait-pill, .stage .timeleft,
+.stage .answer-plate .lab, .stage .answered .lab, .stage .lobby-title .brand-small, .stage .lobby-title .quiz,
+.stage .banner-lost, .stage .slot .num { font-stretch: 118%; }
+
+/* text treatments */
+.metal { color: var(--ink); }
+.silver { background: linear-gradient(180deg, #fff 0%, #fff 55%, #b9c2d2 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.rule { background: linear-gradient(90deg, transparent, var(--line-hi) 30%, var(--line-hi) 70%, transparent); height: 1px !important; }
+
+/* top bar: small, wide, quiet */
+.top { top: 40px; font-size: 24px; letter-spacing: 7px; font-weight: 500; color: #c9d3e4; }
+.top .rule { width: 420px; }
+.pill { color: var(--accent); }
+
+/* glass panels with corner ticks */
+.plate { position: absolute; background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,0) 40%), var(--glass);
+  border: 1px solid var(--line); box-shadow: inset 0 1px 0 rgba(255,255,255,.12); clip-path: none; }
+.plate::before, .plate::after { content: ""; position: absolute; width: 24px; height: 24px; border: 2px solid var(--line-hi); pointer-events: none; }
+.plate::before { left: -1px; top: -1px; border-right: 0; border-bottom: 0; }
+.plate::after { right: -1px; bottom: -1px; border-left: 0; border-top: 0; }
+.plate > .in { background: none; clip-path: none; }
+.qtext { font-weight: 600; letter-spacing: -.5px; }
+.qplate.small .qtext { font-weight: 500; color: #dfe6f2; }
+
+/* player chips: dark tiles with a color top edge */
+.chips { gap: 10px; }
+.chip { background: rgba(10,15,24,.85); border: 1px solid rgba(200,220,255,.14); border-top: 3px solid var(--pc);
+  color: #dbe2ee; font-family: var(--font-text); font-weight: 600; padding: 11px 18px 12px; min-width: 150px; }
+.chip::before { display: none; }
+.chip.on { background: rgba(26,34,50,.95); border-color: rgba(200,220,255,.35); border-top-color: var(--pc); color: #fff; }
+.chip .tick, .chip .pts { color: var(--accent); }
+.chip .pts.neg { color: var(--bad); }
+.chip.lost { border: 1px dashed var(--warn); border-top: 3px dashed var(--warn); color: var(--warn); }
+
+/* answers: flat tiles, color strip + tinted shape cell */
+.ans { clip-path: none; padding: 0; background: none; border: 1px solid rgba(200,220,255,.16); border-left: 4px solid var(--c); }
+.ans .in { clip-path: none; padding: 0 50px 0 0; gap: 0;
+  background: linear-gradient(90deg, var(--ct) 0, var(--ct) 150px, rgba(255,255,255,.06) 150px, rgba(255,255,255,.06) 151px, rgba(10,15,24,.84) 151px); }
+.ans.a { --c: var(--A); --ct: rgba(217,130,43,.22); } .ans.b { --c: var(--B); --ct: rgba(31,159,191,.22); }
+.ans.c { --c: var(--C); --ct: rgba(184,50,111,.24); } .ans.d { --c: var(--D); --ct: rgba(58,154,87,.24); }
+.ans .key { order: 2; position: absolute; left: 0; width: 150px; bottom: 20px; text-align: center; font-size: 26px; color: var(--c); font-family: var(--font-display); font-stretch: 115%; }
+.ans svg.shape { width: 150px; height: 92px; margin-top: -26px; }
+.ans svg.shape g { fill: none; stroke: var(--c); stroke-width: 5; }
+.ans .t { padding-left: 40px; font-weight: 600; }
+.ans .count { color: #fff; font-stretch: 110%; }
+.ans.right { border-color: rgba(232,207,152,.75); border-left-color: var(--c); box-shadow: 0 0 0 1px rgba(232,207,152,.4); }
+.ans.right .in { background: linear-gradient(90deg, var(--ct) 0, var(--ct) 150px, rgba(232,207,152,.3) 150px, rgba(232,207,152,.3) 151px, rgba(40,36,28,.9) 151px, rgba(14,16,22,.9) 100%); }
+.ans.right .mark { color: var(--accent); }
+.ans.dim { border-color: rgba(200,220,255,.08); border-left-color: var(--cdim); }
+.ans.dim .in { background: linear-gradient(90deg, rgba(14,18,26,.95) 0, rgba(14,18,26,.95) 150px, rgba(10,13,19,.94) 150px); }
+.ans.dim .key, .ans.dim .shape, .ans.dim .t, .ans.dim .count { opacity: .32; }
+.ans.a { --cdim: rgba(217,130,43,.4); } .ans.b { --cdim: rgba(31,159,191,.4); } .ans.c { --cdim: rgba(184,50,111,.4); } .ans.d { --cdim: rgba(58,154,87,.4); }
+.shape-fill-top, .shape-fill-mid, .shape-fill-low { stop-color: transparent; }
+
+/* timer ring: thin, dashed track */
+.ring-face { fill: rgba(8,12,20,.85); stroke: rgba(200,220,255,.18); }
+.ring-bg { stroke: rgba(200,220,255,.14); stroke-dasharray: 3 6; }
+.ring-fg { stroke: var(--accent); }
+.ring .num { font-weight: 300; font-stretch: 110%; }
+.ring.low .ring-fg { stroke: #ff6b74; }
+.answered .big { font-weight: 400; font-stretch: 110%; }
+.answered .lab { color: var(--accent); font-size: 20px; letter-spacing: 7px; }
+
+/* buzzed: player-colored wash, thin light line, big wide name */
+.playerlight { background: radial-gradient(ellipse 50% 32% at 34% 50%, var(--pc-a), transparent 70%); opacity: .7; }
+.band { top: 700px; height: 2px; background: linear-gradient(90deg, transparent, var(--pc) 15%, #fff 40%, var(--pc) 70%, transparent); }
+.band::before, .band::after { display: none; }
+.bname { top: 360px; font-stretch: 118%; font-weight: 700; letter-spacing: 4px; filter: none; }
+.btag { top: 322px; font-size: 28px; letter-spacing: 10px; }
+.btag.metal { color: #ff9aa0; }
+.nextline { top: 728px; left: 152px; text-align: left; font-size: 30px; color: #aeb8c9; }
+
+/* pills, banners */
+.open-pill { top: 770px; color: var(--accent); background: rgba(10,15,24,.85); border: 2px solid var(--accent); clip-path: none;
+  font-stretch: 118%; font-weight: 600; font-size: 48px; letter-spacing: 16px; padding: 14px 64px 14px 80px; }
+.banner-lost { background: #3a0d12; border-bottom: 1px solid #ff6b74; color: #ffe2e2; }
+.paused-veil { background: rgba(5,7,11,.78); }
+
+/* reveal */
+.answer-plate .lab { color: var(--accent); font-size: 24px; }
+.result-line { font-stretch: 115%; font-size: 48px; }
+
+/* scoreboard: list of glass rows */
+.sb-title { font-size: 84px; font-weight: 600; letter-spacing: 22px; top: 52px; }
+.rows { top: 220px; }
+.row { background: rgba(10,15,24,.82); border: 1px solid rgba(200,220,255,.14); border-left: 4px solid var(--pc); clip-path: none; }
+.row .pc { display: none; }
+.row .rank { border-radius: 0; background: transparent; color: var(--muted); font-weight: 400; font-stretch: 110%; }
+.row.r1 { background: linear-gradient(90deg, rgba(232,207,152,.18), rgba(10,15,24,.85) 60%); border-color: rgba(232,207,152,.55); border-left-color: var(--pc); }
+.row.r1 .rank, .row.r1 .score { color: var(--accent); }
+.row.r2 .rank { color: #e6ebf5; } .row.r3 .rank { color: #e2b083; }
+.row .nm { font-family: var(--font-text); font-weight: 600; text-transform: none; letter-spacing: 0; }
+.row .score { color: #fff; font-weight: 500; font-stretch: 110%; }
+.row .gain { color: var(--ok); } .row .gain.neg { color: var(--bad); }
+
+/* lobby */
+.lobby-title .brand-big { font-stretch: 120%; font-weight: 700; letter-spacing: 14px; }
+.slot { background: rgba(10,15,24,.82); border: 1px solid rgba(200,220,255,.16); clip-path: none; }
+.slot.empty { background: rgba(10,15,24,.4); border: 1px dashed rgba(200,220,255,.2); color: #5c6678; }
+.slot .num { color: var(--muted); } .slot .new { color: var(--accent); }

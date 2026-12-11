@@ -1,0 +1,122 @@
+/* Theme "Art Deco gala". Fonts (SIL Open Font License, see each fonts/ folder): Limelight, Oswald, Playfair Display.
+   Shared rules first, then this look. The A-D colors and shapes never change. */
+@font-face { font-family: "Limelight"; src: url(fonts/limelight/Limelight-Regular.ttf); font-weight: 100 900; }
+@font-face { font-family: "Oswald"; src: url(fonts/oswald/Oswald-VF.ttf); font-weight: 200 700; }
+@font-face { font-family: "Playfair Display"; src: url(fonts/playfair/PlayfairDisplay-VF.ttf); font-weight: 400 900; }
+
+.stage {
+  --A: #d9822b; --B: #1f9fbf; --C: #b8326f; --D: #3a9a57;          /* never changes (the user's rule) */
+  --ok: #2fbf71; --bad: #e5484d; --warn: #f0a020;
+  --gold-lt: var(--accent);
+  background-color: var(--bg-color, #000);      /* each look adds its own background picture (paths are per file) */
+  color: var(--ink); font-family: var(--font-text);
+}
+.metal { color: var(--title-ink, var(--ink)); }
+.silver { color: var(--name-ink, var(--ink)); }
+.rule { background: var(--rule, var(--accent)); height: var(--rule-h, 2px) !important; }
+
+.top { color: var(--top-ink, var(--muted)); font-family: var(--top-font, var(--font-display)); font-size: var(--top-size, 26px);
+  letter-spacing: var(--top-track, 6px); font-weight: var(--top-weight, 500); text-transform: var(--top-case, uppercase); top: var(--top-y, 44px); }
+.top .rule { width: var(--top-rule-w, 300px); }
+.pill { color: var(--accent); }
+
+.plate { position: absolute; padding: 0; clip-path: none; background: var(--panel); border: var(--panel-border, 0);
+  border-radius: var(--radius, 0); box-shadow: var(--panel-shadow, none); }
+.plate > .in { background: none; clip-path: none; border-radius: inherit; }
+.qtext { color: var(--q-ink, var(--ink)); font-family: var(--q-font, var(--font-text)); font-weight: var(--q-weight, 600);
+  letter-spacing: var(--q-track, 0); text-transform: var(--q-case, none); }
+
+.chip { clip-path: none; background: var(--chip-bg, var(--panel)); border: var(--chip-border, 0); color: var(--chip-ink, var(--ink));
+  border-radius: var(--chip-radius, var(--radius, 0)); font-family: var(--chip-font, var(--font-text)); font-weight: 600;
+  box-shadow: var(--chip-shadow, none); }
+.chip::before { background: var(--pc); border-radius: var(--chip-dot-radius, 0); box-shadow: var(--dot-ring, none); }
+.chip.on { background: var(--chip-on-bg, var(--pc)); color: var(--chip-on-ink, #fff); border-color: var(--chip-on-border, transparent); }
+.chip.on::before { background: var(--chip-on-ink, #fff); }
+.chip.on .tick, .chip.on .pts { color: var(--chip-on-ink, #fff); }
+.chip .tick, .chip .pts { color: var(--accent); }
+.chip.lost { border: 2px dashed var(--warn); color: var(--warn); }
+
+/* answers: same colors and shapes everywhere; a solid color block + a panel */
+.ans { clip-path: none; padding: 0; background: none; border: var(--panel-border, 0); border-radius: var(--radius, 0); overflow: hidden;
+  box-shadow: var(--panel-shadow, none); }
+.ans .in { clip-path: none; padding: 0 50px 0 0; gap: 0; background: linear-gradient(90deg, var(--c) 0, var(--c) 150px, var(--panel-solid) 150px); }
+.ans.a { --c: var(--A); } .ans.b { --c: var(--B); } .ans.c { --c: var(--C); } .ans.d { --c: var(--D); }
+.ans .key { position: absolute; left: 0; width: 150px; bottom: 16px; text-align: center; font-size: 26px; color: #fff; font-family: var(--font-display); }
+.ans svg.shape { width: 150px; height: 96px; margin-top: -24px; }
+.ans svg.shape g { fill: #fff; stroke: none; }
+.ans .t { padding-left: 40px; color: var(--ans-ink, var(--ink)); }
+.ans .count, .ans .mark { color: var(--ans-ink, var(--ink)); }
+.ans.right { box-shadow: 0 0 0 5px var(--accent); }
+.ans.dim .in { background: linear-gradient(90deg, var(--c) 0, var(--c) 150px, var(--panel-solid) 150px); opacity: .35; }
+
+.ring-face { fill: var(--ring-face, var(--panel-solid)); stroke: var(--ring-edge, transparent); }
+.ring-bg { stroke: var(--ring-track, rgba(128,128,128,.25)); }
+.ring-fg { stroke: var(--ring-fg, var(--accent)); }
+.ring .num { color: var(--ring-ink, var(--ink)); font-family: var(--num-font, var(--font-display)); }
+.answered .big { color: var(--ink); font-family: var(--num-font, var(--font-display)); }
+.answered .lab { color: var(--accent); }
+
+.playerlight { background: radial-gradient(ellipse 50% 32% at 34% 50%, var(--pc-a), transparent 70%); opacity: var(--pl-opacity, .6); }
+.band { top: var(--band-y, 372px); height: var(--band-h, 330px); background: var(--band, transparent); }
+.band::before, .band::after { background: var(--band-line, transparent); }
+.bname { color: var(--name-ink, var(--ink)); font-family: var(--name-font, var(--font-display)); font-weight: var(--name-weight, 700);
+  text-transform: var(--name-case, uppercase); letter-spacing: var(--name-track, 4px); filter: none; }
+.btag { color: var(--tag-ink, var(--accent)); font-family: var(--tag-font, var(--font-display)); }
+.nextline { color: var(--muted); } .nextline b { color: var(--ink); }
+
+.open-pill { clip-path: none; background: var(--accent); color: var(--accent-ink, #fff); border-radius: var(--pill-radius, var(--radius, 0));
+  font-family: var(--font-display); border: var(--pill-border, 0); box-shadow: var(--pill-shadow, none); }
+.banner-lost { background: #5a1010; color: #fff; }
+.paused-veil { background: var(--veil, rgba(0,0,0,.7)); }
+.answer-plate .lab { color: var(--accent); }
+.result-line { color: var(--ink); }
+.status { color: var(--muted); }
+
+.sb-title { color: var(--title-ink, var(--ink)); font-family: var(--sb-font, var(--font-display)); font-weight: var(--sb-weight, 700);
+  letter-spacing: var(--sb-track, 12px); text-transform: var(--sb-case, uppercase); }
+.row { clip-path: none; background: var(--row-bg, var(--panel)); border: var(--row-border, var(--panel-border, 0));
+  border-radius: var(--radius, 0); box-shadow: var(--row-shadow, none); }
+.row .pc { box-shadow: var(--dot-ring, none); }
+.row .rank { background: var(--rank-bg, transparent); color: var(--rank-ink, var(--muted)); border: var(--rank-border, 0);
+  border-radius: var(--rank-radius, 50%); font-family: var(--num-font, var(--font-display)); }
+.row .nm { color: var(--ink); font-family: var(--row-font, var(--font-display)); text-transform: var(--row-case, uppercase);
+  letter-spacing: var(--row-track, 2px); font-weight: var(--row-weight, 600); }
+.row .score { color: var(--score-ink, var(--accent)); font-family: var(--num-font, var(--font-display)); }
+.row.r1 { background: var(--r1-bg, var(--row-bg, var(--panel))); border: var(--r1-border, var(--row-border, 0)); }
+.row.r1 .rank { background: var(--accent); color: var(--accent-ink, #fff); border: 0; }
+.row.r1 .nm { color: var(--r1-ink, var(--ink)); } .row.r1 .score { color: var(--r1-score, var(--score-ink, var(--accent))); }
+
+.slot { clip-path: none; background: var(--panel); border: var(--panel-border, 0); border-radius: var(--radius, 0); color: var(--ink); }
+.slot.empty { background: transparent; border: 2px dashed var(--muted); color: var(--muted); }
+.slot .num { color: var(--muted); } .slot .new { color: var(--accent); }
+.lobby-title .brand-small, .lobby-title .brand-big, .lobby-title .quiz { color: var(--title-ink, var(--ink)); }
+.join-hint, .host-hint { color: var(--ink); }
+
+/* "Art Deco gala": jet black, gold sunbursts and stepped frames, tall light capitals, a serif for questions. */
+.stage { --bg-color: #0b0a08; --ink: #f6ecd2; --muted: #a8977a; --accent: #d8b25a; --accent-ink: #0b0a08;
+  --font-display: "Oswald", sans-serif; --font-text: "Playfair Display", serif;
+  --panel: rgba(11,10,8,.88); --panel-solid: #15130f; --panel-border: 2px solid #d8b25a; --radius: 0;
+  --panel-shadow: 0 0 0 6px #0b0a08, 0 0 0 7px rgba(216,178,90,.55);
+  --chip-bg: #0b0a08; --chip-border: 1px solid #d8b25a; --chip-on-bg: #d8b25a; --chip-on-ink: #0b0a08; --chip-font: "Oswald", sans-serif;
+  --top-ink: #d8b25a; --top-weight: 300; --top-track: 14px;
+  --q-font: "Playfair Display", serif; --q-weight: 500;
+  --name-font: "Limelight", serif; --name-weight: 400; --name-track: 8px; --tag-ink: #d8b25a;
+  --ring-face: #0b0a08; --ring-edge: #d8b25a; --ring-track: rgba(216,178,90,.18); --ring-fg: #d8b25a; --ring-ink: #f6ecd2;
+  --row-bg: rgba(11,10,8,.85); --row-border: 1px solid rgba(216,178,90,.6); --row-weight: 300; --row-track: 10px; --score-ink: #f6ecd2;
+  --rank-border: 1px solid #d8b25a; --rank-radius: 0; --rank-ink: #d8b25a;
+  --r1-bg: linear-gradient(90deg, rgba(216,178,90,.35), rgba(11,10,8,.85)); --r1-border: 2px solid #d8b25a;
+  --sb-font: "Limelight", serif; --sb-weight: 400; --sb-track: 14px; --title-ink: #e8c877;
+  --pl-opacity: .25;
+  background: #0b0a08 url(background.jpg) 0 0 / 1920px 1080px no-repeat; }
+.top .rule { height: 1px !important; box-shadow: 0 5px 0 #d8b25a; }
+.chip { letter-spacing: 3px; text-transform: uppercase; font-weight: 400; }
+.chip::before { left: 0; top: 0; bottom: 0; width: 6px; height: auto; }
+.open-pill { font-weight: 400; letter-spacing: 24px; padding: 12px 70px 12px 94px; box-shadow: 0 0 0 6px #0b0a08, 0 0 0 7px #d8b25a; }
+.bname { font-size: 230px; top: 390px; color: #f6ecd2; }
+.btag { top: 340px; font-size: 28px; letter-spacing: 16px; font-weight: 400; }
+.nextline { font-family: "Oswald"; letter-spacing: 6px; text-transform: uppercase; font-weight: 300; }
+.ring.big .num, .row .score, .row .rank { font-weight: 300; }
+.ring .num { font-family: "Playfair Display"; font-variant-numeric: lining-nums; }
+.sb-title { font-size: 104px; } .sb-title .rule { height: 1px !important; box-shadow: 0 5px 0 #d8b25a; }
+.row .score { font-family: "Playfair Display"; font-variant-numeric: lining-nums; font-weight: 500; }
+.lobby-title .brand-big { font-family: "Limelight", serif; font-weight: 400; letter-spacing: 8px; }

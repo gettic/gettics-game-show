@@ -66,7 +66,7 @@ def radio_fw(timeout: float = 2.0) -> str | None:
 
 def flash(image: str, want_sha: str, port: str, runner: Runner) -> None:
     if sha256(image) != want_sha.lower():
-        raise FlashError("the radio firmware file is damaged (sha256)")
+        raise FlashError("This update file is damaged or not from Gettic's Game Show. Get a fresh one.")
     runner.run(flash_command(port, image), timeout=300)
 
 

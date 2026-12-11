@@ -1,0 +1,57 @@
+# Parts list
+
+What you need to build **one buzzer** and **one hub**. The names are general, so you can buy them in any country;
+the "Example" column shows what we bought for our first set (prices checked 2026-12-11, 1 EUR = 7.46 kr.).
+Sizes marked **GUESS** are not confirmed on real parts yet. Fit of printed parts: not checked.
+
+Pin names and the LED order are in `code\firmware\PINS.md`; the wiring is in `code\docs\wiring.md`.
+
+## One buzzer (handheld buzzer, `code\hardware\buzzer\buzzer_case.scad`)
+
+| # | Part | Qty | What to look for | Example (our shop, price each) |
+|---|---|---|---|---|
+| B1 | ESP32 board with 18650 battery holder | 1 | ESP32-WROOM-32, 18650 holder on the back, charger, on/off switch, micro-USB with **CH340** USB chip. Our boards were donated; size about 115 x 32 mm (GUESS, see the `.scad`) | donated (not priced) |
+| B2 | 18650 Li-ion cell | 1 | **flat top**, 3000 mAh or more, from a known brand (EVE, Samsung, Molicel, LG) | NKON EVE INR18650-30P, EUR 2.45 = 18 kr. ([link](https://www.nkon.nl/en/eve-inr18650-30p-3000mah-30a.html)) |
+| B3 | Main button: 30 mm arcade button, transparent | 1 | mounting hole 29.5-30 mm, microswitch with 2.8 mm spade tabs (COM + NO) | BerryBase AB30OLT, EUR 1.40 = 10 kr. ([link](https://www.berrybase.de/en/arcade-button-30mm-transparent-019234a4fef37351864071081083aef6)) |
+| B4 | Side buttons A-D: 6x6 mm tactile switch, 7 mm tall | 4 | through-hole, 4 legs, button height 7 mm | BerryBase KHT66PV7, EUR 0.08 = 0.60 kr. ([link](https://www.berrybase.de/en/kurzhubtaster-vertikale-printmontage-6x6mm-h-7mm)) |
+| B5 | WS2812B LEDs, 10 mm round, pre-wired string | 6 | "pre-wired WS2812B 10 mm" string; cut 6 LEDs off it | eBay.de 50-string, USD 9-11 per string (rate guessed) ([link](https://www.ebay.de/itm/255965417889)) |
+| B6 | Resistor 100 kOhm, 1/4 W | 2 | for the battery level (see wiring) | small-parts pack (AliExpress, guess) |
+| B7 | Dupont jumper wires, female-female, 10-20 cm | about 14 | 2.54 mm | small-parts pack |
+| B8 | 2.8 mm female spade connectors (insulated) | 2 | for the main button's switch | small-parts pack |
+| B9 | M3 screws, cylinder/pan head (head 6.5 mm or less), 12 mm | 4 | close the grip halves (+ 2 pieces of 1.75 mm filament, 10 mm, as locating pins) | small-parts pack |
+| B10 | M3 screws, 12 mm | 2 | hold the key sled | small-parts pack |
+| B11 | M3 countersunk screw, 8 mm | 1 | battery hatch (an M3 heat-set insert in the boss is optional) | small-parts pack |
+| B12 | Heat shrink, about 2-3 mm | a few cm | LED string joints | small-parts pack |
+| B13 | Fabric ribbon, 5 mm x 10 cm | 1 | pull tab under the cell (optional) | from home |
+| B14 | PLA filament, any colour | about 120 g (GUESS) | grip, caps, hatch, sled | from home |
+| B15 | PLA filament, **clear or natural** | about 15 g (GUESS) | glow band + 4 key caps (lets the light through) | from home, or one spool about 120-150 kr. (guess) |
+
+Screw lengths are GUESSES from the model; check them before buying a lot.
+
+## One hub (compact case, `code\hardware\hub\hub_case_compact.scad`)
+
+| # | Part | Qty | What to look for | Example (our shop, price each) |
+|---|---|---|---|---|
+| H1 | Raspberry Pi 3 Model B (or 3B+) | 1 | | from home |
+| H2 | 2.5" SATA SSD, 7 mm thick | 1 | 120 GB or more (a 9.5 mm drive makes the case 2.5 mm taller) | from home |
+| H3 | USB to SATA cable for 2.5" drives | 1 | short cable; head about 40 x 46 x 12 mm (GUESS) | Elgiganten 56332 (from home) |
+| H4 | microSD card, 8 GB or more | 2 | one in the Pi, one spare in the hub | from home |
+| H5 | Hub radio: ESP32 NodeMCU dev board | 1 | ESP32-WROOM-32, **CP2102** USB chip, micro-USB | BerryBase ESP32 NodeMCU, EUR 6.80 = 51 kr. ([link](https://www.berrybase.de/esp32-nodemcu-development-board)) |
+| H6 | Micro-USB cable, short | 1 | Pi to the hub radio | from home |
+| H7 | 2" IPS screen, 240x320, ST7789 | 1 | Waveshare "2inch LCD Module" with its 8-wire cable | AliExpress, 74 kr. ([link](https://www.aliexpress.com/item/1005013459165170.html)) |
+| H8 | Dupont jumper wires, female-female | 8 | only if the screen came without its cable | small-parts pack |
+| H9 | USB-C panel socket with 5.1k CC resistors, 5 A, screw terminals or wires | 1 | panel mount, round hole about 12.5 mm (GUESS) | AliExpress, 5-20 kr. ([link](https://www.aliexpress.com/item/1005008920569506.html)) |
+| H10 | Rocker switch, 13 x 19.2 mm hole (KCD1 size) | 1 | on/off, 1 pole | BerryBase T1323015, EUR 0.50 = 4 kr. ([link](https://www.berrybase.de/wippschalter-1-polig-schwarz-on-off-punkt-beschriftung)) |
+| H11 | Micro-USB male plug with screw terminals | 1 | feeds the Pi from the switch | AliExpress 5-pack, 35 kr. ([link](https://www.aliexpress.com/item/1005012965762942.html)) |
+| H12 | USB-A 90-degree adapter, male to female, left/right angle | 2 | SSD + radio plugs point along the Pi | AliExpress, DKK 6.15 ([link](https://www.aliexpress.com/item/1005009575810782.html)) |
+| H13 | Wire 0.5 mm2, red + black | 20 cm each | USB-C socket to switch to plug | small-parts pack |
+| H14 | M3 countersunk screws, 8-10 mm | 15 | tray 4, lid 5, front panel 4, adapter bar 2 | small-parts pack |
+| H15 | M2.5 screws, 6 mm | 12 | Pi 4, hub radio 4, screen 4 | small-parts pack |
+| H16 | USB-C power supply, 5 V 3 A | 1 | official Raspberry Pi supply or a good phone charger | from home |
+| H17 | HDMI cable | 1 | to the stage screen | from home |
+| H18 | PLA filament | about 200 g (GUESS) | all hub parts | from home |
+
+## Our first order
+
+The full order for 1 hub + 4 buzzers (shops, shipping, totals) was about 644-806 kr. in December 2026. Shipping and
+some prices were guesses; see the release notes for the current list.

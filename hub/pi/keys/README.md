@@ -7,4 +7,6 @@
 - Only the public key is ever in this folder or the repo. The private key stays with the project owner
   (and as a secret in the release workflow), never in the repo.
 - A box built without this file refuses every update (it can't check where an update comes from).
-- The buzzer firmware uses its own key (PROTOCOL.md C2), handled by the firmware side.
+- The buzzer firmware is signed with this same key: one ECDSA P-256 key signs both the hub updates and the
+  firmware (PROTOCOL.md C2). Its private half is kept only as the GitHub secret `GSB_SIGNING_KEY` for the
+  release builds; it is never in the repo.

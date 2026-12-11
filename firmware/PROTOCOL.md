@@ -384,15 +384,20 @@ channel at the same time, so it leaves the game while it updates. **Only use thi
    - The radio packs it into parts of up to 180 bytes (FW_UPDATE frames). The buzzer only acts once all parts have
      arrived, and there is one `delivery` for all parts.
    - Update a few buzzers at a time (suggested: 3).
-   - **No real key exists yet:** `src/buzzer/fw_pubkey.h` holds an empty placeholder, so every buzzer refuses
-     updates with `err:"no_key"` until a real public key is put there. The tests use a clearly fake signature only.
+   - **Key:** the buzzer uses the **same ECDSA P-256 key as the hub updates**.
+     - Its public point is in `src/buzzer/fw_pubkey.h`. It is the same key as `code/hub/pi/keys/release-public.pem`.
+     - The release workflow signs with `code/.github/scripts/sigtool.py sign-buzzer`: `openssl dgst -sha256 -sign`,
+       converted from DER to the raw 64-byte `r||s`, then base64. That is exactly the `sig` above.
+     - The buzzer checks that signature against the sha256 of the downloaded file.
+     - The private key stays with the owner, outside the repo.
+     - `no_key` only comes from a build made without a key.
+     - The PC tests use a clearly fake signature only.
 3. **Buzzer:**
    1. Checks the battery is at least 30 % (otherwise reports `failed` with `err:"low_battery"`).
    2. Reports `accepted`, then sets its dome to a slow blue pulse.
    3. Leaves ESP-NOW and joins the network.
    4. Downloads into the spare OTA slot, checking the size and sha256.
-   5. **Checks the signature** with the public key built into the firmware. The private key stays with the user,
-      outside the repo, like other secrets.
+   5. **Checks the signature** with the public key built into the firmware (the release key, see above).
    6. Switches the boot slot and restarts.
 4. **After the restart** the buzzer goes back to its saved ESP-NOW channel and reports `fw` with `done` and the new
    version.

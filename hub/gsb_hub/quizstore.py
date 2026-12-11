@@ -31,7 +31,7 @@ class StoreError(Exception):
 
 def _folder(root: str, qid: str) -> str:
     if not quiz_mod.valid_id(qid):
-        raise StoreError("bad quiz id")
+        raise StoreError("That quiz can't be found.")
     return os.path.join(root, qid)
 
 
@@ -89,7 +89,7 @@ def missing_media(quiz: dict, media: list[str]) -> list[str]:
             for m in ("picture", "sound"):
                 p = q.get(m)
                 if isinstance(p, str) and p and p.replace("\\", "/") not in have:
-                    out.append(f"round {ri + 1}, question {qi + 1}: {m} file {p} is missing - add it in the editor")
+                    out.append(f"Round {ri + 1}, question {qi + 1}: {m} file {p} is missing - add it in the editor")
     return out
 
 
@@ -206,7 +206,7 @@ def import_zip(root: str, body: bytes) -> dict:
         else:
             tops = [n for n in names if n.endswith("/quiz.json") and n.count("/") == 1 and not n.startswith("__MACOSX")]
             if len(tops) != 1:
-                raise StoreError("no quiz.json in the zip (export a quiz from the editor to get the right layout)")
+                raise StoreError("This .zip has no quiz in it. Use one saved from the quiz editor.")
             prefix = tops[0][: -len("quiz.json")]
         wanted, skipped, total = [], [], 0
         for info in infos:
@@ -232,7 +232,7 @@ def import_zip(root: str, body: bytes) -> dict:
     try:
         quiz = json.loads(files["quiz.json"].decode("utf-8-sig"))
     except (KeyError, ValueError, UnicodeDecodeError):
-        raise StoreError("quiz.json in the zip can't be read")
+        raise StoreError("The quiz in this .zip can't be read.")
     norm, errors, warnings = quiz_mod.normalize(quiz)
     if errors:
         raise StoreError("the quiz has problems: " + "; ".join(errors[:10]))

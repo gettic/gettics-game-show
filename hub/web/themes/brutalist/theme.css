@@ -1,0 +1,125 @@
+/* Theme "Brutalist". Fonts (SIL Open Font License, see each fonts/ folder): Archivo Black, Inter.
+   Shared rules first, then this look. The A-D colors and shapes never change. */
+@font-face { font-family: "Archivo Black"; src: url(fonts/archivoblack/ArchivoBlack-Regular.ttf); font-weight: 100 900; }
+@font-face { font-family: "Inter"; src: url(fonts/inter/Inter-VF.ttf); font-weight: 100 900; }
+
+.stage {
+  --A: #d9822b; --B: #1f9fbf; --C: #b8326f; --D: #3a9a57;          /* never changes (the user's rule) */
+  --ok: #2fbf71; --bad: #e5484d; --warn: #f0a020;
+  --gold-lt: var(--accent);
+  background-color: var(--bg-color, #000);      /* each look adds its own background picture (paths are per file) */
+  color: var(--ink); font-family: var(--font-text);
+}
+.metal { color: var(--title-ink, var(--ink)); }
+.silver { color: var(--name-ink, var(--ink)); }
+.rule { background: var(--rule, var(--accent)); height: var(--rule-h, 2px) !important; }
+
+.top { color: var(--top-ink, var(--muted)); font-family: var(--top-font, var(--font-display)); font-size: var(--top-size, 26px);
+  letter-spacing: var(--top-track, 6px); font-weight: var(--top-weight, 500); text-transform: var(--top-case, uppercase); top: var(--top-y, 44px); }
+.top .rule { width: var(--top-rule-w, 300px); }
+.pill { color: var(--accent); }
+
+.plate { position: absolute; padding: 0; clip-path: none; background: var(--panel); border: var(--panel-border, 0);
+  border-radius: var(--radius, 0); box-shadow: var(--panel-shadow, none); }
+.plate > .in { background: none; clip-path: none; border-radius: inherit; }
+.qtext { color: var(--q-ink, var(--ink)); font-family: var(--q-font, var(--font-text)); font-weight: var(--q-weight, 600);
+  letter-spacing: var(--q-track, 0); text-transform: var(--q-case, none); }
+
+.chip { clip-path: none; background: var(--chip-bg, var(--panel)); border: var(--chip-border, 0); color: var(--chip-ink, var(--ink));
+  border-radius: var(--chip-radius, var(--radius, 0)); font-family: var(--chip-font, var(--font-text)); font-weight: 600;
+  box-shadow: var(--chip-shadow, none); }
+.chip::before { background: var(--pc); border-radius: var(--chip-dot-radius, 0); box-shadow: var(--dot-ring, none); }
+.chip.on { background: var(--chip-on-bg, var(--pc)); color: var(--chip-on-ink, #fff); border-color: var(--chip-on-border, transparent); }
+.chip.on::before { background: var(--chip-on-ink, #fff); }
+.chip.on .tick, .chip.on .pts { color: var(--chip-on-ink, #fff); }
+.chip .tick, .chip .pts { color: var(--accent); }
+.chip.lost { border: 2px dashed var(--warn); color: var(--warn); }
+
+/* answers: same colors and shapes everywhere; a solid color block + a panel */
+.ans { clip-path: none; padding: 0; background: none; border: var(--panel-border, 0); border-radius: var(--radius, 0); overflow: hidden;
+  box-shadow: var(--panel-shadow, none); }
+.ans .in { clip-path: none; padding: 0 50px 0 0; gap: 0; background: linear-gradient(90deg, var(--c) 0, var(--c) 150px, var(--panel-solid) 150px); }
+.ans.a { --c: var(--A); } .ans.b { --c: var(--B); } .ans.c { --c: var(--C); } .ans.d { --c: var(--D); }
+.ans .key { position: absolute; left: 0; width: 150px; bottom: 16px; text-align: center; font-size: 26px; color: #fff; font-family: var(--font-display); }
+.ans svg.shape { width: 150px; height: 96px; margin-top: -24px; }
+.ans svg.shape g { fill: #fff; stroke: none; }
+.ans .t { padding-left: 40px; color: var(--ans-ink, var(--ink)); }
+.ans .count, .ans .mark { color: var(--ans-ink, var(--ink)); }
+.ans.right { box-shadow: 0 0 0 5px var(--accent); }
+.ans.dim .in { background: linear-gradient(90deg, var(--c) 0, var(--c) 150px, var(--panel-solid) 150px); opacity: .35; }
+
+.ring-face { fill: var(--ring-face, var(--panel-solid)); stroke: var(--ring-edge, transparent); }
+.ring-bg { stroke: var(--ring-track, rgba(128,128,128,.25)); }
+.ring-fg { stroke: var(--ring-fg, var(--accent)); }
+.ring .num { color: var(--ring-ink, var(--ink)); font-family: var(--num-font, var(--font-display)); }
+.answered .big { color: var(--ink); font-family: var(--num-font, var(--font-display)); }
+.answered .lab { color: var(--accent); }
+
+.playerlight { background: radial-gradient(ellipse 50% 32% at 34% 50%, var(--pc-a), transparent 70%); opacity: var(--pl-opacity, .6); }
+.band { top: var(--band-y, 372px); height: var(--band-h, 330px); background: var(--band, transparent); }
+.band::before, .band::after { background: var(--band-line, transparent); }
+.bname { color: var(--name-ink, var(--ink)); font-family: var(--name-font, var(--font-display)); font-weight: var(--name-weight, 700);
+  text-transform: var(--name-case, uppercase); letter-spacing: var(--name-track, 4px); filter: none; }
+.btag { color: var(--tag-ink, var(--accent)); font-family: var(--tag-font, var(--font-display)); }
+.nextline { color: var(--muted); } .nextline b { color: var(--ink); }
+
+.open-pill { clip-path: none; background: var(--accent); color: var(--accent-ink, #fff); border-radius: var(--pill-radius, var(--radius, 0));
+  font-family: var(--font-display); border: var(--pill-border, 0); box-shadow: var(--pill-shadow, none); }
+.banner-lost { background: #5a1010; color: #fff; }
+.paused-veil { background: var(--veil, rgba(0,0,0,.7)); }
+.answer-plate .lab { color: var(--accent); }
+.result-line { color: var(--ink); }
+.status { color: var(--muted); }
+
+.sb-title { color: var(--title-ink, var(--ink)); font-family: var(--sb-font, var(--font-display)); font-weight: var(--sb-weight, 700);
+  letter-spacing: var(--sb-track, 12px); text-transform: var(--sb-case, uppercase); }
+.row { clip-path: none; background: var(--row-bg, var(--panel)); border: var(--row-border, var(--panel-border, 0));
+  border-radius: var(--radius, 0); box-shadow: var(--row-shadow, none); }
+.row .pc { box-shadow: var(--dot-ring, none); }
+.row .rank { background: var(--rank-bg, transparent); color: var(--rank-ink, var(--muted)); border: var(--rank-border, 0);
+  border-radius: var(--rank-radius, 50%); font-family: var(--num-font, var(--font-display)); }
+.row .nm { color: var(--ink); font-family: var(--row-font, var(--font-display)); text-transform: var(--row-case, uppercase);
+  letter-spacing: var(--row-track, 2px); font-weight: var(--row-weight, 600); }
+.row .score { color: var(--score-ink, var(--accent)); font-family: var(--num-font, var(--font-display)); }
+.row.r1 { background: var(--r1-bg, var(--row-bg, var(--panel))); border: var(--r1-border, var(--row-border, 0)); }
+.row.r1 .rank { background: var(--accent); color: var(--accent-ink, #fff); border: 0; }
+.row.r1 .nm { color: var(--r1-ink, var(--ink)); } .row.r1 .score { color: var(--r1-score, var(--score-ink, var(--accent))); }
+
+.slot { clip-path: none; background: var(--panel); border: var(--panel-border, 0); border-radius: var(--radius, 0); color: var(--ink); }
+.slot.empty { background: transparent; border: 2px dashed var(--muted); color: var(--muted); }
+.slot .num { color: var(--muted); } .slot .new { color: var(--accent); }
+.lobby-title .brand-small, .lobby-title .brand-big, .lobby-title .quiz { color: var(--title-ink, var(--ink)); }
+.join-hint, .host-hint { color: var(--ink); }
+
+/* "Brutalist": raw concrete, thick black borders, hard offset shadows, one warning yellow. */
+.stage { --bg-color: #d8d5ce; --ink: #000; --muted: #3c3c3c; --accent: #ffe600; --accent-ink: #000;
+  --font-display: "Archivo Black", sans-serif; --font-text: "Inter", sans-serif;
+  --panel: #fff; --panel-solid: #fff; --panel-border: 6px solid #000; --radius: 0; --panel-shadow: 14px 14px 0 #000;
+  --chip-bg: #fff; --chip-border: 4px solid #000; --chip-shadow: 6px 6px 0 #000; --chip-on-bg: #ffe600; --chip-on-ink: #000;
+  --top-ink: #000; --top-weight: 900; --top-track: 2px; --top-size: 28px;
+  --q-font: "Archivo Black", sans-serif; --q-weight: 400; --q-track: 0; --q-case: uppercase;
+  --name-weight: 400; --name-track: -4px; --tag-ink: #000;
+  --ring-face: #fff; --ring-edge: #000; --ring-track: #000; --ring-fg: #ffe600; --ring-ink: #000;
+  --row-bg: #fff; --row-border: 5px solid #000; --row-shadow: 8px 8px 0 #000; --row-weight: 900; --row-track: -1px; --score-ink: #000;
+  --rank-ink: #000; --rank-border: 4px solid #000; --rank-radius: 0; --r1-bg: #ffe600;
+  --sb-weight: 400; --sb-track: -2px;
+  --pl-opacity: 0; --dot-ring: 0 0 0 2px #000; --chip-dot-radius: 0;
+  background: #d8d5ce url(background.jpg) 0 0 / 1920px 1080px no-repeat; }
+.top { justify-content: flex-start; left: 60px; top: 34px; } .top .rule { display: none; }
+.top > * { background: #000; color: #fff; padding: 4px 16px; }
+.qplate.tall { left: 60px; right: 60px; } .qplate.tall .qtext { font-size: 88px; line-height: .98; }
+.qplate.small { left: 60px; right: 520px; top: 110px; height: 170px; } .qplate.small .qtext { font-size: 40px; }
+.qplate > .in { justify-content: flex-start; text-align: left; padding: 0 50px; }
+.chip { font-weight: 900; text-transform: uppercase; }
+.chip::before { left: 0; top: 0; bottom: 0; width: 14px; height: auto; }
+.open-pill { border: 6px solid #000; box-shadow: 12px 12px 0 #000; font-weight: 900; font-size: 64px; letter-spacing: 0; padding: 6px 60px; }
+.bname { left: 60px; font-size: 290px; top: 380px; line-height: .9; text-shadow: 10px 10px 0 var(--pc); }
+.btag { left: 66px; top: 330px; background: #000; color: #ffe600; font-size: 34px; letter-spacing: 2px; font-weight: 900; padding: 2px 16px; }
+.nextline { left: 66px; text-align: left; top: 720px; font-weight: 700; } .nextline b { font-weight: 900; }
+.ring.big .num { font-weight: 900; }
+.ring-face { stroke-width: 6; }
+.sb-title { text-align: left; left: 60px; font-size: 140px; top: 20px; } .sb-title .rule { display: none; }
+.rows { left: 60px; right: 80px; top: 210px; }
+.row .rank { font-weight: 900; }
+.chips { gap: 10px; }
+.chip { min-width: 0; padding: 6px 16px 6px 26px; font-size: 24px; }

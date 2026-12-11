@@ -41,3 +41,4 @@ details summary h2::after { content: " \25BE"; font-size: 14px; }
 .pedit #edit-score { text-align: center; font-weight: 800; font-size: 24px; }
 /* AI quiz maker card (optional) */
 .keyrow { display: flex; align-items: center; gap: 10px; margin: 6px 0 12px; } .keyrow code { font-size: 19px; font-weight: 700; flex: 1; overflow-wrap: anywhere; }
+a.btn { text-decoration: none; }

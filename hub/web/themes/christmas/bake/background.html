@@ -1,0 +1,65 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- BAKE ONLY: rendered once to background.png (evergreen velvet, warm bokeh lights, fine snow, gold rules, vignette). -->
+<style>
+*{margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#03110c}
+.l{position:absolute;inset:0}
+.base{background:radial-gradient(ellipse 70% 60% at 50% 40%,#0d3a2a 0%,#072519 45%,#03110c 100%)}
+.bokeh{filter:blur(18px)}
+.bokeh i{position:absolute;border-radius:50%}
+.bokeh2{filter:blur(4px);opacity:.8}
+.bokeh2 i{position:absolute;border-radius:50%}
+.warm{filter:blur(90px)}
+.warm div{position:absolute;border-radius:50%}
+.snow{background:
+  radial-gradient(circle,rgba(255,255,255,.75) 0 1.2px,transparent 1.8px) 0 0/131px 109px,
+  radial-gradient(circle,rgba(255,255,255,.45) 0 1px,transparent 1.5px) 57px 41px/89px 97px,
+  radial-gradient(circle,rgba(255,255,255,.3) 0 1.6px,transparent 2.6px) 23px 77px/211px 173px;
+  opacity:.55;-webkit-mask:linear-gradient(180deg,#000 0%,rgba(0,0,0,.5) 60%,transparent 95%)}
+.goldline{position:absolute;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(226,190,120,.55) 25%,rgba(255,232,180,.85) 50%,rgba(226,190,120,.55) 75%,transparent)}
+.floor{top:auto;bottom:0;height:200px;background:linear-gradient(180deg,transparent,rgba(1,8,5,.75))}
+.vig{background:radial-gradient(ellipse 78% 72% at 50% 45%,transparent 50%,rgba(0,0,0,.72) 100%)}
+.noise{opacity:.05;mix-blend-mode:overlay}
+</style></head><body>
+<div class="l base"></div>
+<div class="l warm">
+  <div style="left:560px;top:160px;width:800px;height:440px;background:rgba(255,200,120,.10)"></div>
+  <div style="left:-120px;top:-120px;width:620px;height:520px;background:rgba(150,20,40,.22)"></div>
+  <div style="left:1420px;top:-120px;width:620px;height:520px;background:rgba(150,20,40,.22)"></div>
+</div>
+<div class="l bokeh">
+  <i style="left:90px;top:120px;width:70px;height:70px;background:rgba(255,210,140,.55)"></i>
+  <i style="left:210px;top:60px;width:44px;height:44px;background:rgba(255,190,110,.45)"></i>
+  <i style="left:40px;top:300px;width:56px;height:56px;background:rgba(255,120,110,.35)"></i>
+  <i style="left:1720px;top:90px;width:76px;height:76px;background:rgba(255,210,140,.55)"></i>
+  <i style="left:1610px;top:40px;width:40px;height:40px;background:rgba(255,190,110,.45)"></i>
+  <i style="left:1820px;top:280px;width:52px;height:52px;background:rgba(255,120,110,.35)"></i>
+  <i style="left:300px;top:20px;width:30px;height:30px;background:rgba(255,230,190,.5)"></i>
+  <i style="left:1500px;top:16px;width:34px;height:34px;background:rgba(255,230,190,.5)"></i>
+</div>
+<div class="l bokeh2">
+  <i style="left:150px;top:210px;width:12px;height:12px;background:#ffe2a8"></i>
+  <i style="left:1760px;top:200px;width:12px;height:12px;background:#ffe2a8"></i>
+  <i style="left:260px;top:140px;width:8px;height:8px;background:#fff1d0"></i>
+  <i style="left:1660px;top:150px;width:8px;height:8px;background:#fff1d0"></i>
+</div>
+<div class="l snow"></div>
+<!-- fine gold line-art snowflakes, small and quiet (not cartoony) -->
+<svg class="l" width="1920" height="1080" style="opacity:.5">
+  <defs><g id="f" fill="none" stroke="#e6c88a" stroke-width="1.4" stroke-linecap="round">
+    <g id="arm"><path d="M0 0V-46M0 -16l-8 -8M0 -16l8 -8M0 -30l-7 -7M0 -30l7 -7"/></g>
+    <use href="#arm" transform="rotate(60)"/><use href="#arm" transform="rotate(120)"/><use href="#arm" transform="rotate(180)"/>
+    <use href="#arm" transform="rotate(240)"/><use href="#arm" transform="rotate(300)"/><circle r="4"/></g></defs>
+  <use href="#f" transform="translate(150 440) scale(1.3)"/>
+  <use href="#f" transform="translate(1770 420) scale(1.5) rotate(15)"/>
+  <use href="#f" transform="translate(70 700) scale(.8) rotate(10)"/>
+  <use href="#f" transform="translate(1855 720) scale(.7)"/>
+  <use href="#f" transform="translate(240 860) scale(.55) rotate(20)"/>
+  <use href="#f" transform="translate(1690 880) scale(.6) rotate(5)"/>
+</svg>
+<div class="goldline" style="top:96px;left:300px;right:300px"></div>
+<div class="goldline" style="top:905px"></div>
+<div class="l floor"></div>
+<div class="l vig"></div>
+<svg class="l noise" width="1920" height="1080"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>
+</body></html>

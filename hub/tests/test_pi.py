@@ -301,15 +301,15 @@ class UpdaterTest(PiEnv):
     def test_refuses_unsigned_or_tampered_files(self):
         r = FakeRunner()
         p = self.release("9.0.0", sign=False)
-        with self.assertRaisesRegex(updater.UpdateError, "no signature"):
+        with self.assertRaisesRegex(updater.UpdateError, "damaged or not from"):
             updater.install(p, r, restart=False)
         fake_sign(p)
         with open(p, "ab") as f:
             f.write(b"tampered")
-        with self.assertRaisesRegex(updater.UpdateError, "not signed by this project"):
+        with self.assertRaisesRegex(updater.UpdateError, "damaged or not from"):
             updater.install(p, r, restart=False)
         os.remove(os.environ["GSB_PUBKEY"])
-        with self.assertRaisesRegex(updater.UpdateError, "no update key"):
+        with self.assertRaisesRegex(updater.UpdateError, "can't check for updates"):
             updater.install(p, r, restart=False)
         self.assertFalse(os.path.exists(paths.state_file()))
         self.assertEqual(os.listdir(paths.releases()) if os.path.isdir(paths.releases()) else [], [])
@@ -413,7 +413,7 @@ class UpdaterTest(PiEnv):
         write_json(paths.state_file(), s)
 
     def test_online_needs_a_repo(self):
-        with self.assertRaisesRegex(updater.UpdateError, "no GitHub project"):
+        with self.assertRaisesRegex(updater.UpdateError, "can't check for updates"):
             updater.online(FakeRunner(), fetch_json=lambda u: {})
 
     def test_usb_stick(self):
@@ -563,7 +563,7 @@ class ScreenTest(unittest.TestCase):
         self.assertTrue(any(t.endswith("…") for t in self.texts(playing)))     # long name cut, not overflowing
         self.assertIn("No radio", self.texts(layout.build(sample_state("question", radio=False), INFO)))
         self.assertIn("Starting…", self.texts(layout.build(None, INFO, now=10, down_since=5)))
-        self.assertIn("isn't running.", self.texts(layout.build(None, INFO, now=500, down_since=5)))
+        self.assertIn("The show didn't start.", self.texts(layout.build(None, INFO, now=500, down_since=5)))
         upd = {"state": "downloading", "msg": "Downloading 0.2.0", "time": 0}
         self.assertIn("Updating…", self.texts(layout.build(lobby, INFO, upd, now=1)))
         old_fail = {"state": "failed", "msg": "x", "time": 0}
@@ -686,7 +686,7 @@ class UnitFilesTest(unittest.TestCase):
         with open(os.path.join(HUB, "pi", "build", "setup.sh"), encoding="utf-8") as f:
             setup = f.read()
         for n in ("gsb-firstboot.service", "gsb-network.service", "gsb-hub.service", "gsb-screen.service",
-                  "gsb-kiosk.service", "gsb-update-request.path"):
+                  "gsb-kiosk.service", "gsb-update-request.path", "gsb-power-request.path"):
             self.assertIn(n, setup)
             self.assertIn(n, names)
 
@@ -699,14 +699,40 @@ class UnitFilesTest(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("bash") and os.name != "nt", "bash -n runs on Linux")
     def test_shell_syntax(self):
-        scripts = [os.path.join(self.FILES, n) for n in ("kiosk.sh", "grow-data.sh", "gsb-run")]
+        scripts = [os.path.join(self.FILES, n) for n in ("kiosk.sh", "grow-data.sh", "gsb-run", "power.sh")]
         scripts += [os.path.join(HUB, "pi", "build", n) for n in ("setup.sh", "make-image.sh")]
         for s in scripts:
             r = subprocess.run(["bash", "-n", s], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, f"{s}: {r.stderr}")
-            if shutil.which("dash") and s.endswith(("kiosk.sh", "grow-data.sh", "gsb-run")):
+            if shutil.which("dash") and s.endswith(("kiosk.sh", "grow-data.sh", "gsb-run", "power.sh")):
                 r = subprocess.run(["dash", "-n", s], capture_output=True, text=True)
                 self.assertEqual(r.returncode, 0, f"{s} (sh): {r.stderr}")
+
+    @unittest.skipUnless(shutil.which("sh") and os.name != "nt", "runs the shell script on Linux")
+    def test_power_script_with_a_fake_systemctl(self):
+        """power.sh runs only 'systemctl poweroff' / 'systemctl reboot' (a fake systemctl here: nothing switches off)."""
+        with tempfile.TemporaryDirectory(prefix="gsb_power_test_") as t:
+            bin_dir, run = os.path.join(t, "bin"), os.path.join(t, "run")
+            os.makedirs(bin_dir)
+            os.makedirs(run)
+            log = os.path.join(t, "calls.txt")
+            fake = os.path.join(bin_dir, "systemctl")
+            with open(fake, "w") as f:
+                f.write(f'#!/bin/sh\necho "$@" >> "{log}"\n')
+            os.chmod(fake, 0o755)
+            env = dict(os.environ, PATH=bin_dir + os.pathsep + os.environ.get("PATH", ""), GSB_RUN_DIR=run)
+            script = os.path.join(self.FILES, "power.sh")
+            for word, want in (("poweroff\n", "poweroff"), ("reboot\n", "reboot"), ("halt; rm -rf /\n", None), (None, None)):
+                if os.path.exists(log):
+                    os.remove(log)
+                if word is not None:
+                    with open(os.path.join(run, "power-request"), "w") as f:
+                        f.write(word)
+                r = subprocess.run(["sh", script], env=env, capture_output=True, text=True, timeout=20)
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertFalse(os.path.exists(os.path.join(run, "power-request")))
+                calls = open(log).read().split() if os.path.exists(log) else []
+                self.assertEqual(calls, [want] if want else [], word)
 
 
 if __name__ == "__main__":

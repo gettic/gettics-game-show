@@ -17,6 +17,7 @@ Thumbs.db
 # Secrets
 .env*
 *.pem
+!hub/pi/keys/release-public.pem
 *.key
 *.p12
 *.pfx

@@ -41,7 +41,7 @@ SETTINGS: tuple[Setting, ...] = (
     # --- Buzz-in (first to buzz) ---
     Setting("buzz_points", "int", 1000, "Points for a right buzz-in answer", "Buzz-in", min=0, max=100000),
     Setting("wrong_answer", "choice", "lock_out_player", "After a wrong answer", "Buzz-in",
-            choices=(("lock_out_player", "Others can buzz; the wrong player is locked out for this question"),
+            choices=(("lock_out_player", "Others can buzz; the wrong player sits out"),
                      ("reopen_all", "Everyone can buzz again"),
                      ("end_question", "Question over"))),
     Setting("wrong_penalty", "int", 0, "Minus points for a wrong answer (0 = no penalty)", "Buzz-in",
@@ -55,8 +55,7 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("buzz_time_limit_s", "int", 0, "Time to buzz before the question ends (0 = no limit)", "Buzz-in",
             min=0, max=600),
     Setting("show_next_in_line", "bool", True, "Show 'next in line' with time gaps after a buzz", "Buzz-in"),
-    Setting("decision_window_ms", "int", 30, "Wait this long after the first buzz arrives before picking "
-            "the fastest (radio delay allowance)", "Buzz-in", min=0, max=500, advanced=True),
+    Setting("decision_window_ms", "int", 30, "Extra wait to find the fastest buzz (ms)", "Buzz-in", min=0, max=500, advanced=True),
     # --- Multiple choice A-D ---
     Setting("choice_time_s", "int", 20, "Answer time (seconds)", "Multiple choice", min=3, max=600),
     Setting("choice_answer_change", "choice", "locked", "Changing an answer", "Multiple choice",
@@ -89,9 +88,9 @@ SETTINGS: tuple[Setting, ...] = (
             choices=(("after_round", "After each round"), ("after_question", "After each question"),
                      ("on_command", "Only when the host asks"))),
     Setting("join_mode", "choice", "press_to_join", "How players join", "Show",
-            choices=(("press_to_join", "Press to join; the host types the name; each buzzer keeps its color"),
+            choices=(("press_to_join", "Press to join; host types names; colors stay"),
                      ("fixed_numbers", "Fixed numbers (Player 1-10); names optional"))),
-    Setting("theme", "text", "primetime", "Look (theme folder)", "Show"),
+    Setting("theme", "text", "primetime", "Look", "Show"),
     Setting("sounds", "bool", True, "Sounds", "Show"),
     Setting("volume", "int", 80, "Volume (%)", "Show", min=0, max=100),
 )
@@ -132,18 +131,18 @@ def resolve(given: dict | None) -> tuple[dict, list[str]]:
         s = BY_KEY.get(key)
         if s is None:
             out[key] = value
-            warnings.append(f"unknown setting '{key}' (kept, not used)")
+            warnings.append(f"Unknown setting \"{key}\" ignored.")
             continue
         err = check_value(s, value)
         if err:
-            warnings.append(f"setting '{key}' {err}; using default {s.default!r}")
+            warnings.append(f"{s.label} {err}; using the standard value")
         else:
             out[key] = value
     if out["choice_points_min"] > out["choice_points_max"]:
-        warnings.append("choice_points_min is above choice_points_max; swapped")
+        warnings.append("Speed points were the wrong way round; swapped.")
         out["choice_points_min"], out["choice_points_max"] = out["choice_points_max"], out["choice_points_min"]
     if out["true_button"] == out["false_button"]:
-        warnings.append("true_button and false_button are the same; using A and B")
+        warnings.append("TRUE and FALSE had the same button; now A and B.")
         out["true_button"], out["false_button"] = "A", "B"
     return out, warnings
 

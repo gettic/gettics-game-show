@@ -253,7 +253,7 @@
     stage.classList.toggle("lost", !linkUp || !r.connected);
     let h = "";
     if (!linkUp) h += '<div class="banner-lost">Connection to the hub lost &mdash; reconnecting&hellip;</div>';
-    else if (!r.connected) h += `<div class="banner-lost">Radio lost &mdash; reconnecting&hellip; the show goes on</div>`;
+    else if (!r.connected) h += `<div class="banner-lost">Buzzers reconnecting&hellip; the show goes on</div>`;
     if (S.paused) h += '<div class="paused-veil"><span class="metal">PAUSED</span></div>';
     const total = (S.players || []).length;
     const lost = (S.players || []).filter(p => !p.connected).length;

@@ -83,10 +83,10 @@ class Mode:
 
     # --- defaults ----------------------------------------------------------------
     def open_buzzers(self, now: float) -> None:
-        raise CommandError("this question type has no 'open buzzers' step")
+        raise CommandError("Buzzers open by themselves for this question.")
 
     def judge(self, right: bool, now: float) -> None:
-        raise CommandError("this question type is scored automatically")
+        raise CommandError("This question scores itself.")
 
     def skip(self, now: float) -> None:
         self.lock()

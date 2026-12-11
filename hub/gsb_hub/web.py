@@ -10,7 +10,8 @@
   POST /api/quiz/delete {id} (to <data>/trash), POST /api/quiz/media?id=&name= and /api/quiz/import (raw file
   bodies with the X-GSB-Upload: 1 header)
   The box (login needed): GET /api/system (version, update status), POST /api/system/update {} (newest release;
-  the updater service on the box does the work, see pi/gsb_pi/updater.py)
+  the updater service on the box does the work, see pi/gsb_pi/updater.py), POST /api/system/power
+  {action: "poweroff" | "reboot"} (drops a request file; gsb-power.service does it as root)
   Optional AI quiz maker (login needed): GET /api/ai (has_key, hint, model; never the key), POST /api/ai/key {key},
   /api/ai/key/remove {}, /api/ai/model {model} (these three need a real login session), /api/ai/make
   {topic, count, rounds, types, level, language} -> {quiz draft, errors, warnings, count} (see aiquiz.py)
@@ -161,17 +162,17 @@ class Handler(BaseHTTPRequestHandler):
             if p == "/api/state":
                 role = self._role(qs)
                 if role == "host" and not self._is_host():
-                    return self._json(401, {"ok": False, "error": "login needed"})
+                    return self._json(401, {"ok": False, "error": "Please log in again."})
                 return self._json(200, hub.snapshot(role))
             if p == "/api/events":
                 return self._sse(self._role(qs))
             if p == "/api/system":
                 if not self._is_host():
-                    return self._json(401, {"ok": False, "error": "login needed"})
+                    return self._json(401, {"ok": False, "error": "Please log in again."})
                 return self._json(200, system.info())
             if p == "/api/ai":
                 if not self._is_host():
-                    return self._json(401, {"ok": False, "error": "login needed"})
+                    return self._json(401, {"ok": False, "error": "Please log in again."})
                 return self._json(200, self._keys().info())
             if p == "/api/settings":
                 return self._json(200, settings_mod.table())
@@ -179,13 +180,13 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(200, commands_mod.table())
             if p == "/api/quizzes":
                 if not self._is_host():
-                    return self._json(401, {"ok": False, "error": "login needed"})
+                    return self._json(401, {"ok": False, "error": "Please log in again."})
                 return self._json(200, {"quizzes": hub.list_quizzes(), "saved_game": hub.has_save()})
             if p.startswith("/media/"):
                 return self._media(p)
             if p in ("/api/quiz", "/api/quiz/export"):
                 if not self._is_host():
-                    return self._json(401, {"ok": False, "error": "login needed"})
+                    return self._json(401, {"ok": False, "error": "Please log in again."})
                 qid = (qs.get("id") or [""])[0]
                 if p == "/api/quiz":
                     return self._json(200, quizstore.read(hub.quiz_dir, qid))
@@ -196,11 +197,11 @@ class Handler(BaseHTTPRequestHandler):
         except quizstore.StoreError as e:
             return self._json(400, {"ok": False, "error": str(e)})
         except TimeoutError:
-            return self._json(503, {"ok": False, "error": "busy"})
+            return self._json(503, {"ok": False, "error": "The hub is busy. Try again."})
 
     def _sse(self, role: str):
         if role == "host" and not self._is_host():
-            return self._json(401, {"ok": False, "error": "login needed"})
+            return self._json(401, {"ok": False, "error": "Please log in again."})
         hub = self.server.hub
         sq = hub.subscribe(role)
         self.send_response(200)
@@ -284,7 +285,7 @@ class Handler(BaseHTTPRequestHandler):
                                   {"Set-Cookie": f"{COOKIE}=; Max-Age=0; Path=/; HttpOnly; SameSite=Strict"})
             if p == "/api/cmd":
                 if not self._is_host():
-                    return self._json(401, {"ok": False, "error": "login needed"})
+                    return self._json(401, {"ok": False, "error": "Please log in again."})
                 cmd = body.get("cmd")
                 args = body.get("args") or {}
                 if not isinstance(cmd, str) or not isinstance(args, dict):
@@ -293,20 +294,28 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(200, self.server.hub.command(cmd, args, source))
             if p == "/api/system/update":
                 if not self._is_host():
-                    return self._json(401, {"ok": False, "error": "login needed"})
+                    return self._json(401, {"ok": False, "error": "Please log in again."})
                 try:
                     return self._json(200, dict(system.request_update(), ok=True))
+                except RuntimeError as e:
+                    raise CommandError(str(e))
+            if p == "/api/system/power":
+                if not self._is_host():
+                    return self._json(401, {"ok": False, "error": "Please log in again."})
+                action = body.get("action") if isinstance(body, dict) else None
+                try:
+                    return self._json(200, dict(system.request_power(str(action)), ok=True))
                 except RuntimeError as e:
                     raise CommandError(str(e))
             if p.startswith("/api/ai/"):
                 return self._ai(p, body)
             if p in ("/api/quiz/save", "/api/quiz/delete"):
                 if not self._is_host():
-                    return self._json(401, {"ok": False, "error": "login needed"})
+                    return self._json(401, {"ok": False, "error": "Please log in again."})
                 hub = self.server.hub
                 qid = body.get("id")
                 if qid is not None and not quiz_mod.valid_id(qid):
-                    raise CommandError("bad quiz id")
+                    raise CommandError("That quiz can't be found.")
                 if p == "/api/quiz/save":
                     return self._json(200, dict(quizstore.save(hub.quiz_dir, qid, body.get("quiz")), ok=True))
                 loaded = (hub.snapshot("show").get("quiz") or {}).get("id")
@@ -320,7 +329,7 @@ class Handler(BaseHTTPRequestHandler):
         except CommandError as e:
             return self._json(400, {"ok": False, "error": str(e)})
         except TimeoutError:
-            return self._json(503, {"ok": False, "error": "busy"})
+            return self._json(503, {"ok": False, "error": "The hub is busy. Try again."})
 
     def _keys(self):
         return aiquiz.KeyStore(self.server.hub.config_dir)
@@ -329,7 +338,7 @@ class Handler(BaseHTTPRequestHandler):
         """Optional AI quiz maker. Changing the key needs a real login (not just being the box itself);
         no answer ever contains the key, only info() with a short hint."""
         if not self._is_host():
-            return self._json(401, {"ok": False, "error": "login needed"})
+            return self._json(401, {"ok": False, "error": "Please log in again."})
         keys = self._keys()
         try:
             if p in ("/api/ai/key", "/api/ai/key/remove", "/api/ai/model"):
@@ -357,10 +366,10 @@ class Handler(BaseHTTPRequestHandler):
         # refuse before reading the body (and close the connection, as the body is left unread)
         if self.headers.get("X-GSB-Upload") != "1":
             self.close_connection = True
-            return self._json(400, {"ok": False, "error": "missing upload header"})
+            return self._json(400, {"ok": False, "error": "Upload failed. Reload the page and try again."})
         if not self._is_host():
             self.close_connection = True
-            return self._json(401, {"ok": False, "error": "login needed"})
+            return self._json(401, {"ok": False, "error": "Please log in again."})
         if n <= 0 or n > limit:
             self.close_connection = True
             return self._json(413 if n > 0 else 400, {"ok": False, "error": "file too large" if n > 0 else "empty file"})

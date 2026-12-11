@@ -1,0 +1,15 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{margin:0;padding:0}html,body{width:1920px;height:1080px;overflow:hidden;background:#050b18}
+.sky{position:absolute;inset:0;background:linear-gradient(#030712 0%,#071a2e 55%,#0b2436 78%,#04101c 100%)}
+.band{position:absolute;filter:blur(60px);opacity:.75;border-radius:50%}
+.stars{position:absolute;inset:0}
+.hills{position:absolute;left:0;right:0;bottom:0;height:200px}
+</style></head><body><div class="sky"></div>
+<div class="band" style="left:-200px;top:120px;width:1400px;height:260px;background:#19d39a;transform:rotate(-12deg)"></div>
+<div class="band" style="left:500px;top:40px;width:1300px;height:200px;background:#2fe0b8;transform:rotate(8deg);opacity:.55"></div>
+<div class="band" style="left:900px;top:180px;width:1200px;height:240px;background:#7a5cff;transform:rotate(-6deg);opacity:.45"></div>
+<div class="band" style="left:200px;top:380px;width:1500px;height:160px;background:#0fa3a3;transform:rotate(3deg);opacity:.3"></div>
+<svg class="stars" width="1920" height="1080" id="s"></svg>
+<svg class="hills" width="1920" height="200" viewBox="0 0 1920 200" preserveAspectRatio="none"><path d="M0 120 L180 70 L330 110 L520 40 L700 100 L900 60 L1120 120 L1300 50 L1500 110 L1700 70 L1920 100 L1920 200 L0 200Z" fill="#02070f"/></svg>
+<script>var s=document.getElementById('s'),r=7;function q(){r=(r*9301+49297)%233280;return r/233280}for(var i=0;i<260;i++){var c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('cx',q()*1920);c.setAttribute('cy',q()*820);c.setAttribute('r',q()*1.6+.3);c.setAttribute('fill','#fff');c.setAttribute('opacity',q()*.7+.2);s.appendChild(c)}</script>
+</body></html>

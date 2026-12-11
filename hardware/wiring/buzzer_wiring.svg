@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="640" viewBox="0 0 1080 640" font-family="Segoe UI, Arial, sans-serif" font-size="14">
+  <rect width="1080" height="640" fill="#ffffff"/>
+  <text x="20" y="30" font-size="20" font-weight="bold">Buzzer wiring (handheld buzzer)</text>
+  <text x="20" y="50" fill="#666">All plugs: Dupont female jumpers on the board's header pins and the switch legs, 2.8 mm spade plugs on the thumb button.</text>
+
+  <!-- board -->
+  <rect x="30" y="70" width="230" height="510" rx="8" fill="#1f5f99"/>
+  <text x="145" y="98" fill="#fff" text-anchor="middle" font-weight="bold">ESP32 board</text>
+  <text x="145" y="116" fill="#cfe3ff" text-anchor="middle" font-size="12">(donated 18650 board)</text>
+  <text x="145" y="565" fill="#cfe3ff" text-anchor="middle" font-size="11">pin order here is NOT the order on the board:</text>
+  <text x="145" y="578" fill="#cfe3ff" text-anchor="middle" font-size="11">find each name printed next to the pin</text>
+  <g fill="#fff" text-anchor="end" font-weight="bold">
+    <text x="245" y="145">GPIO27</text><text x="245" y="205">GPIO25</text><text x="245" y="255">GPIO26</text>
+    <text x="245" y="305">GPIO32</text><text x="245" y="355">GPIO33</text><text x="245" y="415">GPIO23</text>
+    <text x="245" y="445">3V3</text><text x="245" y="475">GND</text><text x="245" y="525">GPIO34</text>
+  </g>
+  <g fill="#ffd34d" stroke="#333"><circle cx="260" cy="140" r="5"/><circle cx="260" cy="200" r="5"/><circle cx="260" cy="250" r="5"/>
+    <circle cx="260" cy="300" r="5"/><circle cx="260" cy="350" r="5"/><circle cx="260" cy="410" r="5"/>
+    <circle cx="260" cy="440" r="5"/><circle cx="260" cy="470" r="5"/><circle cx="260" cy="520" r="5"/></g>
+
+  <!-- GND rail -->
+  <line x1="1000" y1="120" x2="1000" y2="600" stroke="#111" stroke-width="5"/>
+  <text x="990" y="112" font-weight="bold">GND</text>
+  <polyline points="260,470 300,470 300,600 1000,600" fill="none" stroke="#111" stroke-width="3"/>
+
+  <!-- thumb button -->
+  <polyline points="260,140 560,140" fill="none" stroke="#e0a000" stroke-width="3"/>
+  <circle cx="600" cy="140" r="34" fill="#f4f4f4" stroke="#999" stroke-width="2"/>
+  <circle cx="600" cy="140" r="24" fill="#ffd27a" stroke="#c99a2e"/>
+  <text x="556" y="176" text-anchor="end" font-size="12">Main button (30 mm thumb button)</text>
+  <text x="556" y="190" text-anchor="end" font-size="12">microswitch: NO + COM (spade plugs)</text>
+  <text x="540" y="132" font-size="11" text-anchor="end">NO</text>
+  <polyline points="634,140 1000,140" fill="none" stroke="#111" stroke-width="3"/>
+  <text x="652" y="132" font-size="11">COM</text>
+
+  <!-- A-D switches -->
+  <g font-size="13" font-weight="bold">
+    <polyline points="260,200 470,200 470,230 560,230" fill="none" stroke="#ff8c1a" stroke-width="3"/>
+    <polyline points="260,250 440,250 440,270 560,270" fill="none" stroke="#22b8d0" stroke-width="3"/>
+    <polyline points="260,300 440,300 440,310 560,310" fill="none" stroke="#ff4fa3" stroke-width="3"/>
+    <polyline points="260,350 560,350" fill="none" stroke="#3ddc5a" stroke-width="3"/>
+    <rect x="560" y="220" width="26" height="20" fill="#222"/><text x="573" y="216" text-anchor="middle">A</text>
+    <rect x="560" y="260" width="26" height="20" fill="#222"/><text x="573" y="256" text-anchor="middle">B</text>
+    <rect x="560" y="300" width="26" height="20" fill="#222"/><text x="573" y="296" text-anchor="middle">C</text>
+    <rect x="560" y="340" width="26" height="20" fill="#222"/><text x="573" y="336" text-anchor="middle">D</text>
+    <g stroke="#111" stroke-width="3"><line x1="586" y1="230" x2="1000" y2="230"/><line x1="586" y1="270" x2="1000" y2="270"/>
+      <line x1="586" y1="310" x2="1000" y2="310"/><line x1="586" y1="350" x2="1000" y2="350"/></g>
+  </g>
+  <text x="630" y="372" font-size="12" fill="#444">Side buttons: 6x6 switch, pin to GND</text>
+
+  <!-- LED chain -->
+  <text x="290" y="390" font-size="12" fill="#444">WS2812 string (3 wires: 3V3 red, data, GND black). Arrow = data direction (DIN to DOUT).</text>
+  <polyline points="260,410 330,410" fill="none" stroke="#2a7de1" stroke-width="3"/>
+  <polyline points="260,440 330,440 341,425" fill="none" stroke="#d62828" stroke-width="3"/><text x="830" y="416" font-size="12" fill="#444">3V3 + GND run</text><text x="830" y="430" font-size="12" fill="#444">inside the string</text>
+  <polyline points="359,425 372,470 300,470" fill="none" stroke="#111" stroke-width="3"/>
+  <g font-size="11" text-anchor="middle">
+    <circle cx="350" cy="410" r="17" fill="#ffd27a" stroke="#333"/><text x="350" y="414">0</text><text x="350" y="445">main</text>
+    <circle cx="440" cy="410" r="17" fill="#ffd27a" stroke="#333"/><text x="440" y="414">1</text><text x="440" y="445">band</text>
+    <circle cx="530" cy="410" r="17" fill="#ff8c1a" stroke="#333"/><text x="530" y="414">2</text><text x="530" y="445">A</text>
+    <circle cx="620" cy="410" r="17" fill="#22d3ee" stroke="#333"/><text x="620" y="414">3</text><text x="620" y="445">B</text>
+    <circle cx="710" cy="410" r="17" fill="#ff4fa3" stroke="#333"/><text x="710" y="414">4</text><text x="710" y="445">C</text>
+    <circle cx="800" cy="410" r="17" fill="#3ddc5a" stroke="#333"/><text x="800" y="414">5</text><text x="800" y="445">D</text>
+  </g>
+  <g stroke="#2a7de1" stroke-width="2" marker-end="url(#ar)"><line x1="367" y1="410" x2="420" y2="410"/><line x1="457" y1="410" x2="510" y2="410"/>
+    <line x1="547" y1="410" x2="600" y2="410"/><line x1="637" y1="410" x2="690" y2="410"/><line x1="727" y1="410" x2="780" y2="410"/></g>
+  <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#2a7de1"/></marker></defs>
+
+  <!-- battery divider -->
+  <text x="330" y="512" font-size="12" fill="#444">Battery level: two 100k resistors in series, battery + to GND, middle to GPIO34 (never above 3.3 V)</text>
+  <polyline points="260,520 300,520 300,545 420,545" fill="none" stroke="#7b3fbf" stroke-width="3"/>
+  <circle cx="420" cy="545" r="4" fill="#7b3fbf"/>
+  <line x1="340" y1="545" x2="380" y2="545" stroke="#7b3fbf" stroke-width="3"/>
+  <rect x="450" y="537" width="50" height="16" fill="#e8d7b0" stroke="#333"/><text x="475" y="572" text-anchor="middle" font-size="11">100k</text>
+  <rect x="340" y="560" width="50" height="16" fill="#fff" opacity="0"/>
+  <line x1="420" y1="545" x2="450" y2="545" stroke="#7b3fbf" stroke-width="3"/>
+  <line x1="500" y1="545" x2="560" y2="545" stroke="#d62828" stroke-width="3"/>
+  <text x="565" y="550" font-size="12" font-weight="bold" fill="#d62828">battery + AFTER the on/off switch (check your board)</text>
+  <line x1="420" y1="545" x2="420" y2="575" stroke="#7b3fbf" stroke-width="3"/>
+  <rect x="412" y="575" width="16" height="16" fill="#e8d7b0" stroke="#333" transform="rotate(0)"/>
+  <text x="436" y="589" font-size="11">100k</text>
+  <line x1="420" y1="591" x2="420" y2="600" stroke="#111" stroke-width="3"/>
+</svg>

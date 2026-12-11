@@ -51,7 +51,7 @@ class QuizCheckTest(unittest.TestCase):
         bad = self.write("bad", bad_data)
         code, out = run(good, os.path.join(bad, "quiz.json"))
         self.assertEqual(code, 1)
-        self.assertIn("correct must be one of A, B", out)
+        self.assertIn("pick the right answer (A, B)", out)
         self.assertIn("missing.jpg is missing", out)
         code, out = run(good, "--json")
         self.assertEqual(code, 0)

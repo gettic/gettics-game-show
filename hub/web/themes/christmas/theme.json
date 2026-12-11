@@ -1,0 +1,23 @@
+{
+  "name": "Christmas evening",
+  "format": 1,
+  "about": "Evergreen velvet, gold hairlines, cranberry accent, serif titles. Bokeh lights, snow specks and glows are baked into background.png (source: bake/background.html). Sounds are shared with primetime.",
+  "css": "theme.css",
+  "fonts": {"display": "Playfair Display", "text": "Inter", "licenses": ["fonts/playfair/OFL.txt", "fonts/inter/OFL.txt"]},
+  "colors": {"ink": "#fbf6ea", "muted": "#9fb5a8", "gold": "#c9a45c", "gold_light": "#ecd39a", "berry": "#b3283d", "pine": "#0a2c20"},
+  "answers": {
+    "A": {"color": "#d9822b", "shape": "star"},
+    "B": {"color": "#1f9fbf", "shape": "hexagon"},
+    "C": {"color": "#b8326f", "shape": "heart"},
+    "D": {"color": "#3a9a57", "shape": "plus"}
+  },
+  "led_colors": {
+    "answers": {"A": "#FF8000", "B": "#00C8FF", "C": "#FF40A0", "D": "#20E040"},
+    "right": "#00FF00",
+    "wrong": "#FF0000"
+  },
+  "sounds": {
+    "buzz": "../primetime/sounds/buzz.wav", "right": "../primetime/sounds/right.wav", "wrong": "../primetime/sounds/wrong.wav", "tick": "../primetime/sounds/tick.wav",
+    "timeup": "../primetime/sounds/timeup.wav", "reveal": "../primetime/sounds/reveal.wav", "join": "../primetime/sounds/join.wav"
+  }
+}

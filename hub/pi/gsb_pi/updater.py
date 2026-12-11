@@ -60,12 +60,12 @@ def _read_version(folder: str) -> str | None:
 def verify_signature(path: str, sig: str, runner: Runner, pubkey: str | None = None) -> None:
     key = pubkey or paths.public_key()
     if not os.path.isfile(key):
-        raise UpdateError("this box has no update key, so it can't check updates (image built without one)")
+        raise UpdateError("This hub can't check for updates. Use a USB update stick.")
     if not os.path.isfile(sig):
-        raise UpdateError("the update has no signature file (.sig)")
+        raise UpdateError("This update file is damaged or not from Gettic's Game Show. Get a fresh one.")
     r = runner.run(["openssl", "dgst", "-sha256", "-verify", key, "-signature", sig, path], check=False)
     if r.returncode != 0 or "Verified OK" not in (r.stdout or ""):
-        raise UpdateError("the update is not signed by this project: refused")
+        raise UpdateError("This update file is damaged or not from Gettic's Game Show. Get a fresh one.")
 
 
 # ---------------------------------------------------------------- 2. unpacking
@@ -109,7 +109,7 @@ def safe_extract(tar_path: str, dest: str, top: str) -> None:
 
 def self_check(folder: str, version: str, runner: Runner) -> None:
     if _read_version(folder) != version:
-        raise UpdateError("the update's VERSION doesn't match its name")
+        raise UpdateError("This update file is damaged or not from Gettic's Game Show. Get a fresh one.")
     if not launcher.valid_release(folder):
         raise UpdateError("the update is incomplete")
     env_path = os.pathsep.join([folder, os.path.join(folder, "pi")])
@@ -117,7 +117,7 @@ def self_check(folder: str, version: str, runner: Runner) -> None:
                     f"import sys; sys.path[:0] = {env_path.split(os.pathsep)!r}; import gsb_hub.web, gsb_hub.engine"],
                    check=False, timeout=60)
     if r.returncode != 0:
-        raise UpdateError("the new version doesn't start (self-check failed)")
+        raise UpdateError("The new version didn't start; the old one runs again.")
 
 
 # ---------------------------------------------------------------- 3.-4. install, confirm or roll back
@@ -245,7 +245,7 @@ def pick_assets(release: dict, repo: str) -> tuple[str, str, str]:
     assets = {a.get("name"): a.get("browser_download_url", "") for a in release.get("assets") or []}
     tars = [(parse_version(NAME.match(n).group(1)), n) for n in assets if n and NAME.match(n) and n + ".sig" in assets]
     if not tars:
-        raise UpdateError("the newest release has no update file for the box")
+        raise UpdateError("the newest release has no update file for the hub")
     name = max(tars)[1]
     for u in (assets[name], assets[name + ".sig"]):
         if not u.startswith(prefix):
@@ -274,11 +274,11 @@ def download(url: str, dest: str, limit: int) -> None:
 def online(runner: Runner, fetch_json=None, fetch_file=download, wait_clock: float = 60) -> dict:
     repo = release_config().get("repo")
     if not repo or not re.fullmatch(r"[\w.-]+/[\w.-]+", repo):
-        raise UpdateError("no GitHub project set in this image (pi/release.json)")
+        raise UpdateError("This hub can't check for updates. Use a USB update stick.")
     end = time.monotonic() + wait_clock
     while not clock_ok():                     # TLS needs the right date; the Pi has no clock battery
         if time.monotonic() > end:
-            raise UpdateError("the clock isn't set: is the box connected to the internet (LAN cable)?")
+            raise UpdateError("Can't reach the internet. Plug a LAN cable with internet into the hub.")
         time.sleep(2)
     set_status("checking", "Looking for a new version")
     api = f"https://api.github.com/repos/{repo}/releases/latest"
@@ -287,7 +287,7 @@ def online(runner: Runner, fetch_json=None, fetch_file=download, wait_clock: flo
             urllib.request.Request(api, headers={"User-Agent": "gsb-hub-updater",
                                                  "Accept": "application/vnd.github+json"}), timeout=30))
     except OSError as e:
-        raise UpdateError(f"can't reach GitHub ({e}). Is a LAN cable with internet plugged in?")
+        raise UpdateError("Can't reach the internet. Plug a LAN cable with internet into the hub.")
     version, tar_url, sig_url = pick_assets(rel, repo)
     now = running_version()
     if parse_version(now) and parse_version(version) <= parse_version(now):

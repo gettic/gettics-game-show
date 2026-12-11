@@ -1,0 +1,114 @@
+/* Theme "Neon arcade". Only looks; layout comes from /show/show.css (a few positions nudged here).
+   Night grid, neon outlines in cyan/magenta and in the answer and player colors. Pi 3: glows on live text are
+   small static text-shadows; the big glows, grid and scanlines are baked into background.png (bake/background.html). */
+@font-face { font-family: "Orbitron"; src: url(fonts/orbitron/Orbitron-VF.ttf); font-weight: 400 900; }
+@font-face { font-family: "Saira"; src: url(fonts/saira/Saira-VF.ttf); font-weight: 100 900; font-stretch: 50% 125%; }
+
+.stage {
+  --font-display: "Orbitron", "DejaVu Sans", sans-serif;
+  --font-text: "Saira", "DejaVu Sans", sans-serif;
+  --ink: #f2f6ff; --muted: #8a8fc0;
+  --cyan: #22e4ff; --mag: #ff2bd6; --gold-lt: #22e4ff;
+  --ok: #3dff9a; --bad: #ff3b5c; --warn: #ffb020;
+  --A: #d9822b; --B: #1f9fbf; --C: #b8326f; --D: #3a9a57;
+  --A-n: #ffa040; --B-n: #3fd8ff; --C-n: #ff4fa0; --D-n: #4fe07a;   /* same hues, lit-up edge */
+  background: #04030c url(background.png) 0 0 / 1920px 1080px no-repeat;
+  color: var(--ink); font-family: var(--font-text);
+}
+.stage *, .stage { font-weight: 700; }
+.qtext, .ans .t, .nextline, .chip, .status, .answer-plate .val, .host-hint, .join-hint { font-weight: 600; }
+
+.metal { color: #fff; text-shadow: 0 0 6px rgba(255,43,214,.9), 0 0 22px rgba(255,43,214,.55); }
+.silver { color: #fff; text-shadow: 0 0 8px rgba(34,228,255,.9), 0 0 30px rgba(34,228,255,.5); }
+.rule { background: linear-gradient(90deg, transparent, var(--cyan) 30%, var(--cyan) 70%, transparent); box-shadow: 0 0 10px var(--cyan); }
+
+.top { top: 46px; font-size: 26px; letter-spacing: 6px; color: var(--cyan); text-shadow: 0 0 10px rgba(34,228,255,.6); }
+.top .rule { width: 380px; }
+.pill { color: var(--mag); text-shadow: 0 0 10px rgba(255,43,214,.7); }
+
+/* panels: dark glass, neon edge, clipped corners drawn by the border image */
+.plate { position: absolute; padding: 2px; background: linear-gradient(135deg, var(--cyan), rgba(34,228,255,.25) 40%, rgba(255,43,214,.25) 60%, var(--mag));
+  clip-path: polygon(30px 0, 100% 0, 100% calc(100% - 30px), calc(100% - 30px) 100%, 0 100%, 0 30px);
+  filter: drop-shadow(0 0 14px rgba(34,228,255,.35)); }
+.plate > .in { background: linear-gradient(180deg, rgba(14,10,40,.94), rgba(6,4,20,.96));
+  clip-path: polygon(29px 0, 100% 0, 100% calc(100% - 29px), calc(100% - 29px) 100%, 0 100%, 0 29px); }
+.qtext { font-stretch: 105%; letter-spacing: .5px; }
+
+/* chips: outlined in the player color */
+.chip { background: rgba(6,4,20,.88); border: 2px solid var(--pc); color: #fff; font-family: var(--font-text); font-stretch: 105%;
+  box-shadow: 0 0 10px var(--pc-a), inset 0 0 10px var(--pc-a); padding: 10px 20px; }
+.chip::before { display: none; }
+.chip.on { background: var(--pc); color: #05030c; }
+.chip .tick, .chip .pts { color: var(--cyan); } .chip.on .pts { color: #05030c; }
+.chip .pts.neg { color: var(--bad); }
+.chip.lost { border-style: dashed; border-color: var(--warn); box-shadow: none; color: var(--warn); }
+
+/* answers: neon outline in the answer color, stroked shape */
+.ans { clip-path: polygon(0 0, calc(100% - 34px) 0, 100% 34px, 100% 100%, 34px 100%, 0 calc(100% - 34px)); padding: 2px; background: var(--cn); }
+.ans .in { clip-path: polygon(0 0, calc(100% - 33px) 0, 100% 33px, 100% 100%, 33px 100%, 0 calc(100% - 33px));
+  background: linear-gradient(90deg, var(--ct), transparent 45%), #07051a; padding: 0 60px 0 34px; gap: 22px; }
+.ans.a { --cn: var(--A-n); --ct: rgba(217,130,43,.35); } .ans.b { --cn: var(--B-n); --ct: rgba(31,159,191,.35); }
+.ans.c { --cn: var(--C-n); --ct: rgba(184,50,111,.38); } .ans.d { --cn: var(--D-n); --ct: rgba(58,154,87,.38); }
+.ans .key { color: var(--cn); font-family: var(--font-display); font-size: 34px; width: 40px; }
+.ans svg.shape { width: 104px; height: 104px; }
+.ans svg.shape g { fill: none; stroke: var(--cn); stroke-width: 5; }
+.ans .t { font-stretch: 105%; }
+.ans .count { font-family: var(--font-display); font-size: 54px; }
+.ans.right { background: #fff; }
+.ans.right .in { background: linear-gradient(90deg, var(--ct), transparent 60%), #1a1240; }
+.ans.right .mark { color: var(--ok); text-shadow: 0 0 12px rgba(61,255,154,.8); }
+.ans.dim { background: rgba(140,140,200,.25); }
+.ans.dim .in { background: #06041a; }
+/* numbers in Saira: Orbitron's digits (7, 0) are hard to read at a glance */
+.ring .num, .answered .big, .ans .count, .row .score, .row .rank, .top .pill { font-family: var(--font-text) !important; font-stretch: 110%; }
+.ans.dim .key, .ans.dim .shape, .ans.dim .t, .ans.dim .count { opacity: .3; }
+.shape-fill-top, .shape-fill-mid, .shape-fill-low { stop-color: transparent; }
+
+/* timer ring */
+.ring-face { fill: rgba(6,4,20,.9); stroke: rgba(255,43,214,.45); }
+.ring-bg { stroke: rgba(34,228,255,.12); }
+.ring-fg { stroke: var(--cyan); }
+.ring .num { font-family: var(--font-display); text-shadow: 0 0 14px rgba(34,228,255,.7); }
+.ring.low .ring-fg { stroke: var(--mag); }
+.answered .big { font-family: var(--font-display); font-size: 84px; }
+.answered .big em { color: var(--muted); }
+.answered .lab { color: var(--mag); letter-spacing: 6px; }
+
+/* buzzed */
+.playerlight { background: radial-gradient(ellipse 55% 34% at 32% 52%, var(--pc-a), transparent 70%); }
+.band { top: 690px; height: 3px; background: linear-gradient(90deg, transparent, var(--pc) 10%, #fff 35%, var(--pc) 65%, transparent); box-shadow: 0 0 16px var(--pc); }
+.band::before, .band::after { display: none; }
+.bname { top: 380px; font-size: 230px; letter-spacing: 6px; filter: none; }
+.bname.long { font-size: 160px; top: 420px; } .bname.xlong { font-size: 110px; top: 450px; }
+.btag { top: 330px; font-size: 32px; letter-spacing: 8px; }
+.nextline { top: 720px; left: 152px; text-align: left; color: #b8bce8; }
+.nextline b { color: #fff; }
+
+.open-pill { color: #05030c; background: var(--cyan); clip-path: polygon(24px 0, 100% 0, calc(100% - 24px) 100%, 0 100%);
+  font-size: 56px; letter-spacing: 12px; top: 770px; box-shadow: 0 0 30px var(--cyan); }
+.banner-lost { background: #2a0414; border-bottom: 2px solid var(--bad); color: #ffd6e0; }
+.paused-veil { background: rgba(4,3,12,.78); }
+.answer-plate .lab { color: var(--mag); }
+.result-line { font-size: 48px; }
+
+/* scoreboard */
+.sb-title { font-size: 90px; letter-spacing: 14px; top: 44px; }
+.rows { top: 220px; }
+.row { background: rgba(6,4,20,.86); border: 2px solid rgba(34,228,255,.28);
+  clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 22px 100%, 0 calc(100% - 22px)); }
+.row .pc { width: 6px; box-shadow: 0 0 10px var(--pc); }
+.row .rank { background: transparent; border: 2px solid rgba(34,228,255,.4); color: var(--cyan); font-family: var(--font-display); font-size: 28px; }
+.row.r1 { border-color: var(--mag); background: linear-gradient(90deg, rgba(255,43,214,.28), rgba(6,4,20,.9) 65%); }
+.row.r1 .rank { background: var(--mag); border-color: var(--mag); color: #05030c; }
+.row.r2 .rank { border-color: #fff; color: #fff; } .row.r3 .rank { border-color: #ffa040; color: #ffa040; }
+.row .nm { font-family: var(--font-text); font-stretch: 105%; text-transform: uppercase; letter-spacing: 2px; }
+.row .score { font-family: var(--font-display); color: var(--cyan); font-size: 48px; text-shadow: 0 0 10px rgba(34,228,255,.5); }
+.row.r1 .score { color: #fff; }
+.row .gain { color: var(--ok); } .row .gain.neg { color: var(--bad); }
+
+/* lobby */
+.lobby-title .brand-big { font-size: 150px; letter-spacing: 10px; }
+.slot { background: rgba(6,4,20,.86); border: 2px solid rgba(34,228,255,.3); clip-path: none; }
+.slot.empty { background: rgba(6,4,20,.4); border: 2px dashed rgba(138,143,192,.3); color: #5d6190; }
+.slot .num { color: var(--muted); } .slot .new { color: var(--mag); }
+.slot .nm { font-family: var(--font-text); font-stretch: 110%; }

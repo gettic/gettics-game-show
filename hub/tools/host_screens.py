@@ -108,6 +108,31 @@ def main() -> int:
             print(f"{'ok  ' if ok else 'FAIL'} login: {what}", flush=True)
         srv.trust_loopback = True                  # from here on the headless browser counts as logged in
         shot("02_choose_quiz")
+        # the Hub card as on the box: a temp status folder stands in for /run/gsb (nothing switches off: on a PC
+        # no service watches the request file; the harness only checks it was written)
+        run = os.path.join(tmp, "run")
+        os.makedirs(run)
+        old_run = os.environ.get("GSB_RUN_DIR")
+        os.environ["GSB_RUN_DIR"] = run
+        req = os.path.join(run, "power-request")
+        try:
+            shot("02b_hub_card", size="390,1900")
+            tap(['[data-key="poweroff"]', '[data-act="power"][data-action="poweroff"]'],
+                lambda s: os.path.exists(req), "Switch off needs two taps and writes the request")
+            with open(req) as f:
+                checks.append(("power request is the single word poweroff", f.read() == "poweroff\n"))
+            shot("02c_switching_off", size="390,1900")
+            os.remove(req)
+            sh.shot("_tap", page=frame(PHONE) + "&click=" + q('[data-key="reboot"]'), size=PHONE)
+            os.remove(os.path.join(a.out, "_tap.png"))
+            time.sleep(0.5)
+            checks.append(("one tap on Restart does nothing yet", not os.path.exists(req)))
+            print(f"{'ok  ' if checks[-1][1] else 'FAIL'} {checks[-1][0]}", flush=True)
+        finally:
+            if old_run is None:
+                os.environ.pop("GSB_RUN_DIR", None)
+            else:
+                os.environ["GSB_RUN_DIR"] = old_run
         tap('[data-cmd="load_quiz"]', lambda s: s["quiz"] is not None, "LOAD loads the quiz")
 
         for m in MACS:

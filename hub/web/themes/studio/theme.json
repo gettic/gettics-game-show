@@ -1,0 +1,23 @@
+{
+  "name": "Modern studio",
+  "format": 1,
+  "about": "Graphite LED wall, glass panels with thin lines and corner ticks, one warm gold accent. LED wall, light lines and haze are baked into background.png (source: bake/background.html). Sounds are shared with primetime.",
+  "css": "theme.css",
+  "fonts": {"display": "Saira", "text": "Inter", "licenses": ["fonts/saira/OFL.txt", "fonts/inter/OFL.txt"]},
+  "colors": {"ink": "#eef2f8", "muted": "#8592a8", "accent": "#e8cf98", "line": "#c8dcff"},
+  "answers": {
+    "A": {"color": "#d9822b", "shape": "star"},
+    "B": {"color": "#1f9fbf", "shape": "hexagon"},
+    "C": {"color": "#b8326f", "shape": "heart"},
+    "D": {"color": "#3a9a57", "shape": "plus"}
+  },
+  "led_colors": {
+    "answers": {"A": "#FF8000", "B": "#00C8FF", "C": "#FF40A0", "D": "#20E040"},
+    "right": "#00FF00",
+    "wrong": "#FF0000"
+  },
+  "sounds": {
+    "buzz": "../primetime/sounds/buzz.wav", "right": "../primetime/sounds/right.wav", "wrong": "../primetime/sounds/wrong.wav", "tick": "../primetime/sounds/tick.wav",
+    "timeup": "../primetime/sounds/timeup.wav", "reveal": "../primetime/sounds/reveal.wav", "join": "../primetime/sounds/join.wav"
+  }
+}

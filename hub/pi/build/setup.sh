@@ -56,7 +56,7 @@ install -m 644 "$FILES/gsb-tmpfiles.conf" /usr/lib/tmpfiles.d/gsb.conf
 mkdir -p /etc/NetworkManager/dnsmasq-shared.d
 install -m 644 "$FILES/dnsmasq-shared-gsb.conf" /etc/NetworkManager/dnsmasq-shared.d/gsb.conf
 systemctl enable gsb-firstboot.service gsb-network.service gsb-hub.service gsb-screen.service \
-  gsb-kiosk.service gsb-update-request.path NetworkManager.service avahi-daemon.service
+  gsb-kiosk.service gsb-update-request.path gsb-power-request.path NetworkManager.service avahi-daemon.service
 systemctl disable getty@tty1.service
 systemctl set-default multi-user.target
 # nothing that writes or updates by itself

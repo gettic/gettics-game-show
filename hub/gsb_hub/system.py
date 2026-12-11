@@ -35,17 +35,52 @@ def update_status() -> dict | None:
     return None
 
 
+POWER = ("poweroff", "reboot")
+
+
+def power_status() -> str | None:
+    """"poweroff" / "reboot" while a switch-off or restart has been asked for (the box goes down right after)."""
+    d = run_dir()
+    if not d:
+        return None
+    try:
+        with open(os.path.join(d, "power-request"), encoding="ascii") as f:
+            a = f.read(16).strip()
+        return a if a in POWER else None
+    except (OSError, ValueError):
+        return None
+
+
 def info() -> dict:
     st = update_status()
     return {"version": VERSION, "label": os.environ.get("GSB_VERSION_LABEL") or VERSION,
             "on_box": run_dir() is not None, "update": st,
-            "busy": bool(st and st.get("state") in BUSY)}
+            "busy": bool(st and st.get("state") in BUSY), "power": power_status()}
+
+
+def request_power(action: str) -> dict:
+    """Switch the box off or restart it. Like the update, the hub only drops a request file (one word) in the status
+    folder; gsb-power-request.path starts gsb-power.service (root), which reads the word and runs systemctl. The hub
+    user never gets sudo. On a PC there is no status folder, so nothing happens."""
+    if action not in POWER:
+        raise RuntimeError("unknown action")
+    d = run_dir()
+    if not d:
+        raise RuntimeError("Switching off only works on the hub itself.")
+    st = update_status()
+    if st and st.get("state") in BUSY and time.time() - float(st.get("time") or time.time()) < 1800:
+        raise RuntimeError("An update is running. Wait until it's done.")
+    tmp = os.path.join(d, ".power-request.tmp")
+    with open(tmp, "w", encoding="ascii") as f:
+        f.write(action + "\n")
+    os.replace(tmp, os.path.join(d, "power-request"))
+    return info()
 
 
 def request_update() -> dict:
     d = run_dir()
     if not d:
-        raise RuntimeError("updates only work on the hub box")
+        raise RuntimeError("Updates only work on the hub itself.")
     st = update_status()
     if st and st.get("state") in BUSY and time.time() - float(st.get("time") or time.time()) < 1800:
         raise RuntimeError("an update is already running")

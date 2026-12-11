@@ -4,7 +4,7 @@ On the box:
   /opt/gsb/factory/                 the software that came with the image (read-only system)
   /srv/gsb-data/                    the writable SSD part: quizzes, config, saves, trash, app/
   /srv/gsb-data/app/releases/<v>/   installed updates;  app/state.json = which one runs (+ the previous one)
-  /run/gsb/                         status files (memory only): update.json, update-request
+  /run/gsb/                         status files (memory only): update.json, update-request, power-request
 """
 from __future__ import annotations
 

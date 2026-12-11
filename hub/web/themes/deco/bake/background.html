@@ -1,0 +1,15 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{margin:0;padding:0}html,body{width:1920px;height:1080px;overflow:hidden;background:#0b0a08}
+.glow{position:absolute;inset:0;background:radial-gradient(ellipse 60% 50% at 50% 110%,rgba(216,178,90,.22),transparent 70%)}
+svg{position:absolute;inset:0}
+</style></head><body><div class="glow"></div>
+<svg width="1920" height="1080" id="d" fill="none" stroke="#d8b25a"></svg>
+<script>
+var s=document.getElementById('d'),N='http://www.w3.org/2000/svg';
+function L(x1,y1,x2,y2,o,w){var l=document.createElementNS(N,'line');l.setAttribute('x1',x1);l.setAttribute('y1',y1);l.setAttribute('x2',x2);l.setAttribute('y2',y2);l.setAttribute('stroke-opacity',o);l.setAttribute('stroke-width',w||1);s.appendChild(l)}
+function P(d,o,w){var p=document.createElementNS(N,'path');p.setAttribute('d',d);p.setAttribute('stroke-opacity',o);p.setAttribute('stroke-width',w||1.5);s.appendChild(p)}
+for(var i=0;i<=36;i++){var a=Math.PI*(i/36);L(960,1150,960-Math.cos(a)*1400,1150-Math.sin(a)*1400,.10)}
+for(var k=0;k<4;k++){var m=24+k*14;P('M'+m+' '+(m+90)+'V'+m+'H'+(m+90)+' M'+(1920-m-90)+' '+m+'H'+(1920-m)+'V'+(m+90)+' M'+m+' '+(1080-m-90)+'V'+(1080-m)+'H'+(m+90)+' M'+(1920-m-90)+' '+(1080-m)+'H'+(1920-m)+'V'+(1080-m-90),.8-k*.18)}
+P('M60 60H1860V1020H60Z',.35,1);
+for(var j=0;j<5;j++){P('M'+(760-j*30)+' 1080 L960 '+(900-j*40)+' L'+(1160+j*30)+' 1080',.25,1)}
+</script></body></html>

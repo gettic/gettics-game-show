@@ -55,7 +55,7 @@
     if (q && q.round_index != null) pos = ` &middot; R${q.round_index + 1} Q${q.question_index + 1}/${q.rounds[q.round_index].questions}`;
     const dot = !r.connected ? "bad" : lost ? "warn" : "";
     let h = `<div class="hdr"><span class="brand">HOST</span><span class="info"><i class="dot ${dot}"></i>${r.connected ? "Radio OK" : "No radio"} &middot; ${ps.length - lost}/${ps.length}${pos}</span></div>`;
-    if (linkState !== true) h += '<div class="banner bad">Connection to the hub lost &mdash; retrying&hellip;</div>';
+    if (linkState !== true) h += '<div class="banner bad">Connection to the hub lost &mdash; reconnecting&hellip;</div>';
     else if (!r.connected) h += '<div class="banner bad">Radio lost &mdash; buzzers can\'t answer. Judge by voice.</div>';
     if (S && S.paused) h += '<div class="banner pause">Paused &mdash; timers stopped</div>';
     return h;
@@ -73,8 +73,9 @@
     if (!quizzes) h += '<div class="sub">Loading&hellip;</div>';
     else if (!quizzes.length) h += '<div class="card sub">No quizzes on the hub yet. Make one in the editor or copy one in with a USB stick.</div>';
     else h += '<div class="list">' + quizzes.map(q => `<div class="quiz"><span class="t">${esc(q.title)}<small>${q.ok ? q.questions + " questions" : "Problem: " + esc(q.error)}</small></span>
-      ${q.ok ? `<button class="sbtn" style="min-width:90px" data-act="cmd" data-cmd="load_quiz" data-args='${esc(JSON.stringify({ quiz_id: q.id }))}'>LOAD</button>` : ""}</div>`).join("") + "</div>";
+      ${q.ok ? `<button class="sbtn" style="min-width:90px" data-act="cmd" data-cmd="load_quiz" data-args='${esc(JSON.stringify({ quiz_id: q.id }))}'>Load</button>` : ""}</div>`).join("") + "</div>";
     if (S && S.quiz) h += btn("closepicker", "Back to the game", "ghost");
+    h += '<a class="btn ghost" id="open-editor" href="/editor/" target="_blank" rel="noopener" style="margin-top:10px">Open quiz editor</a>';
     return h + boxSection() + aiSection() + "</main>";
   }
 
@@ -85,11 +86,11 @@
     let h = '<h2>AI quiz maker <span class="hint">optional</span></h2><div class="card">';
     if (aiInfo.has_key) {
       h += `<div class="lbl">Anthropic API key</div><div class="keyrow"><code id="ai-hint">${esc(aiInfo.hint)}</code><span class="badge ok">SAVED</span></div>
-        <div class="sub" style="margin-bottom:10px">Kept only on this box (not in quiz exports), sent only to Anthropic's API. Used by "Make it with AI" in the quiz editor; billed to that Anthropic account.</div>
-        <label class="field" style="margin-bottom:10px"><span>Model</span><input id="ai-model" value="${esc(aiModelDraft != null ? aiModelDraft : aiInfo.model)}" autocapitalize="off" autocomplete="off" spellcheck="false"><small>Leave it as it is unless you know you want another one. Default: ${esc(aiInfo.default_model)}</small></label>
+        <div class="sub" style="margin-bottom:10px">Kept only on this hub, never in quiz files, and sent only to Anthropic. Used by "Make it with AI" in the quiz editor; billed to that Anthropic account.</div>
+        <label class="field" style="margin-bottom:10px"><span>AI model</span><input id="ai-model" value="${esc(aiModelDraft != null ? aiModelDraft : aiInfo.model)}" autocapitalize="off" autocomplete="off" spellcheck="false"><small>Leave as is unless you need another. Standard: ${esc(aiInfo.default_model)}</small></label>
         <div class="row2">${btn("aimodel", "Save model", "")}${armed === "aidel" ? btn("aidel", "Tap again to remove", "confirm") : btn("arm", "Remove the key", "ghost", { key: "aidel" })}</div>`;
     } else {
-      h += `<div class="lbl">Anthropic API key</div><div class="sub" style="margin:4px 0 10px">Not needed for anything else. With a key, the quiz editor can make a quiz draft in one step (needs internet: a LAN cable in the box). Without one, "Make it with AI" still works by copy and paste.</div>
+      h += `<div class="lbl">Anthropic API key</div><div class="sub" style="margin:4px 0 10px">Optional. With a key, the quiz editor makes a quiz draft in one step (needs a LAN cable with internet in the hub). Without one, "Make it with AI" works by copy and paste.</div>
         <label class="field" style="margin-bottom:10px"><span>Paste your key</span><input id="ai-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-..." value="${esc(aiKeyDraft)}"><small>From console.anthropic.com, API keys. Billed to your Anthropic account.</small></label>
         ${btn("aikey", "Save the key", "primary big")}`;
     }
@@ -103,20 +104,35 @@
     return GSB.postJSON(path, body).then(r => { aiInfo = r; render(); toast(msg); }).catch(toast);
   }
 
-  // the hub box: version and the software update (between shows; needs a LAN cable with internet)
+  // the hub: version and the software update (between shows; needs a LAN cable with internet)
   function boxSection() {
     if (!sys) return "";
     const u = sys.update || {};
     const color = u.state === "failed" ? "#ff5a6a" : u.state === "done" ? "var(--ok-lt)" : "var(--warn)";
-    let h = `<h2>Hub box</h2><div class="card"><div class="lbl">Software version</div><div style="font-size:1.3em;font-weight:700;margin:2px 0 8px">${esc(sys.label || sys.version)}</div>`;
+    let h = `<h2>Hub</h2><div class="card"><div class="lbl">Software version</div><div style="font-size:1.3em;font-weight:700;margin:2px 0 8px">${esc(sys.label || sys.version)}</div>`;
     if (u.state) h += `<div class="sub" id="upd-status" style="color:${color};margin-bottom:10px">${esc(u.msg || u.state)}</div>`;
-    if (!sys.on_box) h += '<div class="sub">Updates work on the hub box itself.</div>';
-    else if (sys.busy) h += '<div class="sub">Updating&hellip; the show restarts by itself. Don\'t switch the box off.</div>';
+    if (!sys.on_box) h += '<div class="sub">Updates work on the hub itself.</div>';
+    else if (sys.busy) h += '<div class="sub">Updating&hellip; the show restarts by itself. Don\'t switch the hub off.</div>';
     else {
-      h += '<div class="sub" style="margin-bottom:10px">Looks for a newer version on the internet (plug a LAN cable with internet into the box) and installs it. Quizzes stay as they are. A USB stick with an update file works too: just plug it in.</div>';
+      h += '<div class="sub" style="margin-bottom:10px">Gets the newest version from the internet (plug a LAN cable with internet into the hub). Quizzes stay. A USB stick with an update file works too.</div>';
       h += armed === "update" ? btn("update", "Tap again to update", "confirm big") : btn("arm", "Check for updates", "big", { key: "update" });
     }
-    return h + "</div>";
+    h += "</div>";
+    // switch off / restart: only on the hub itself (on a PC test run there is nothing to switch off)
+    if (sys.on_box) {
+      h += '<div class="card" id="power-card"><div class="lbl">Switch off</div>';
+      if (sys.power === "poweroff") h += '<div class="sub" id="power-msg" style="color:var(--warn)">Switching off&hellip; Wait about 20 seconds, until the show screen is black and the green light on the hub has stopped blinking. Then unplug it.</div>';
+      else if (sys.power === "reboot") h += '<div class="sub" id="power-msg" style="color:var(--warn)">Restarting&hellip; the show is back in about a minute. Reload this page then.</div>';
+      else if (sys.busy) h += '<div class="sub">Not while the update is running.</div>';
+      else {
+        h += '<div class="sub" style="margin-bottom:10px">Switch the hub off here before you unplug it. Quizzes and the game are saved.</div><div class="row2">';
+        h += armed === "poweroff" ? btn("power", "Tap again to switch off", "confirm", { action: "poweroff" }) : btn("arm", "Switch off", "", { key: "poweroff" });
+        h += armed === "reboot" ? btn("power", "Tap again to restart", "confirm", { action: "reboot" }) : btn("arm", "Restart", "ghost", { key: "reboot" });
+        h += "</div>";
+      }
+      h += "</div>";
+    }
+    return h;
   }
 
   function refreshSystem() {
@@ -158,7 +174,7 @@
       <div style="margin-top:10px">${btn("openpicker", "Change quiz", "ghost")}</div></div>`;
     h += `<div class="card"><div class="lbl">Joining</div><div class="sub" style="margin-top:4px">${S.join_mode === "fixed_numbers"
       ? "Fixed numbers: every paired buzzer is a player." : "Players press their buzzer to join. Type each name as they appear."}
-      ${S.pairing_open ? "<br>Pairing is open: new buzzers get an ID when their dome is pressed." : ""}</div></div>`;
+      ${S.pairing_open ? "<br>Pairing is on: press each new buzzer to add it." : ""}</div></div>`;
     if ((S.join_waiting || []).length) h += S.join_waiting.map(id => `<div class="card" style="display:flex;align-items:center;gap:10px"><span style="flex:1">Buzzer ${id} pressed and wants to join</span>${cmdBtn("add_player", "Add", "ok", { player: id }).replace('class="btn', 'style="width:auto;padding:0 18px" class="btn')}</div>`).join("");
     h += `<h2>Players (${ps.length})</h2><div class="list">${ps.map(p => playerRow(p, { lobby: true })).join("") || '<div class="sub card">Nobody yet. Ask the players to press their buzzers.</div>'}</div>`;
     return h + buzzersSection() + "</main>";
@@ -188,7 +204,7 @@
     if (m.state === "buzzed" && pl[m.winner]) {
       const w = pl[m.winner];
       const q = (m.queue || []).slice(0, 3).filter(x => pl[x.player]).map(x => x.late
-        ? `<b>${esc(pl[x.player].name)}</b> <span class="late">pressed first, arrived late (${x.earlier_ms} ms earlier)</span>`
+        ? `<b>${esc(pl[x.player].name)}</b> <span class="late">pressed first (${(x.earlier_ms / 1000).toFixed(2)} s), signal came late</span>`
         : `<b>${esc(pl[x.player].name)}</b> +${(x.gap_ms / 1000).toFixed(2)} s`);
       h += `<div class="buzz" style="--pc:${esc(w.color)}"><span class="nm">${esc(w.name)}</span><span class="t">${m.countdown_ms != null ? '<span data-ms="countdown_ms"></span>s' : m.time_up ? "TIME" : ""}</span></div>`;
       if (q.length) h += `<div class="queue">Next in line: ${q.join(" &middot; ")}</div>`;
@@ -250,12 +266,12 @@
     const rows = bs.map(b => {
       const p = pl[b.id];
       return `<div class="prow ${b.connected ? "" : "lost"}" style="--pc:${esc(p ? p.color : "#555")}"><span class="sw"></span>
-        <span class="nm">${p ? esc(p.name) : "Buzzer " + b.id}${b.connected ? "" : '<span class="badge lost">LOST</span>'}<small>ID ${b.id} &middot; ${b.connected ? "seen " + b.seen_s_ago + " s ago" : "not heard for " + b.seen_s_ago + " s"}</small></span>
+        <span class="nm">${p ? esc(p.name) : "Buzzer " + b.id}${b.connected ? "" : '<span class="badge lost">NO SIGNAL</span>'}<small>ID ${b.id} &middot; ${b.connected ? "seen " + b.seen_s_ago + " s ago" : "not heard for " + b.seen_s_ago + " s"}</small></span>
         ${battery(b)}${signal(b.connected ? b.rssi : null)}<button class="sbtn" data-act="cmd" data-cmd="identify" data-args='{"player":${b.id}}' title="Blink">&#10022;</button></div>`;
     }).join("");
     const ncMore = S.not_confirmed_more || 0, ncList = (S.not_confirmed || []).map(esc).join(", ");
-    const warn = (S.not_confirmed || []).length || ncMore ? `<div class="sub" style="color:var(--warn)">Not confirmed by: ${ncList}${ncMore ? `${ncList ? " " : ""}+${ncMore} more` : ""}</div>` : "";
-    const unknown = (S.unknown_buzzers || []).length ? `<div class="sub">${S.unknown_buzzers.length} unpaired buzzer(s) heard nearby</div>` : "";
+    const warn = (S.not_confirmed || []).length || ncMore ? `<div class="sub" style="color:var(--warn)">Missed the last signal: ${ncList}${ncMore ? `${ncList ? " " : ""}+${ncMore} more` : ""}</div>` : "";
+    const unknown = (S.unknown_buzzers || []).length ? `<div class="sub">${S.unknown_buzzers.length} new buzzer${S.unknown_buzzers.length === 1 ? "" : "s"} nearby: Open pairing to add ${S.unknown_buzzers.length === 1 ? "it" : "them"}</div>` : "";
     return `<details ${buzzersOpen ? "open" : ""} id="bz"><summary><h2>Buzzers &amp; batteries (${bs.length})</h2></summary>
       <div class="list" style="margin-top:8px">${rows || '<div class="sub card">No buzzers seen yet.</div>'}</div>${warn}${unknown}
       <div style="margin-top:8px">${cmdBtn("pair_mode", S.pairing_open && S.phase !== "lobby" ? "Close pairing" : "Open pairing", "ghost", { on: !(S.pairing_open && S.phase !== "lobby") })}</div></details>`;
@@ -266,7 +282,7 @@
     const muted = S.sound && S.sound.muted;
     const nextCls = "primary";
     return `<div class="bar">${cmdBtn(S.paused ? "resume" : "pause", S.paused ? "<b>&#9654;</b>Go" : "<b>&#10074;&#10074;</b>Pause", "icon" + (S.paused ? " primary" : ""))}
-      ${cmdBtn("mute", muted ? "<b>&#128263;</b>Sound" : "<b>&#128264;</b>Mute", "icon", { on: !muted })}
+      ${cmdBtn("mute", muted ? "<b>&#128263;</b>Unmute" : "<b>&#128264;</b>Mute", "icon", { on: !muted })}
       ${S.phase === "finished" ? confirmBtn("newgame", "new_game", "New game", "primary big") : cmdBtn("next", esc(S.next || "Next") + " &#9654;", nextCls + " big", {})}</div>`;
   }
 
@@ -335,7 +351,7 @@
       const args = JSON.parse(b.dataset.args || "{}");
       send(b.dataset.cmd, args).then(r => {
         if (b.dataset.cmd === "load_quiz" || b.dataset.cmd === "resume_game") { showPicker = false; refreshQuizzes(); render(); }
-        if (r && r.warnings && r.warnings.length) toast("Loaded with warnings: " + r.warnings.join("; "));
+        if (r && r.warnings && r.warnings.length) toast("Loaded. Please check: " + r.warnings.join("; "));
       });
     } else if (act === "arm") {
       armed = b.dataset.key; clearTimeout(armedTimer);
@@ -360,11 +376,19 @@
       armed = null;
       GSB.postJSON("/api/system/update", {}).then(r => { sys = r; refreshSystem(); toast("Update started"); }).catch(toast);
     }
+    else if (act === "power") {
+      armed = null;
+      const action = b.dataset.action;
+      GSB.postJSON("/api/system/power", { action }).then(r => {
+        sys = r; render();
+        toast(action === "reboot" ? "Restarting the hub" : "Switching the hub off");
+      }).catch(toast);
+    }
     else if (act === "aikey") {
       const el = document.getElementById("ai-key"), key = el ? el.value : aiKeyDraft;
       aiKeyDraft = "";                             // don't keep it in the page
       if (el) el.value = "";
-      aiPost("/api/ai/key", { key }, "Key saved on the box");
+      aiPost("/api/ai/key", { key }, "Key saved on the hub");
     }
     else if (act === "aidel") { armed = null; aiPost("/api/ai/key/remove", {}, "Key removed"); }
     else if (act === "aimodel") {

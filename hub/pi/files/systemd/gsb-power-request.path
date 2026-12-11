@@ -1,0 +1,10 @@
+[Unit]
+Description=Watch for the host page's "switch off" or "restart" request
+
+[Path]
+# the hub (running as the gsb user) creates this file; switching off runs as root
+PathExists=/run/gsb/power-request
+Unit=gsb-power.service
+
+[Install]
+WantedBy=multi-user.target

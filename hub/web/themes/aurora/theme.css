@@ -1,0 +1,118 @@
+/* Theme "Northern lights". Fonts (SIL Open Font License, see each fonts/ folder): Saira, Inter.
+   Shared rules first, then this look. The A-D colors and shapes never change. */
+@font-face { font-family: "Saira"; src: url(fonts/saira/Saira-VF.ttf); font-weight: 100 900; font-stretch: 50% 125%; }
+@font-face { font-family: "Inter"; src: url(fonts/inter/Inter-VF.ttf); font-weight: 100 900; }
+
+.stage {
+  --A: #d9822b; --B: #1f9fbf; --C: #b8326f; --D: #3a9a57;          /* never changes (the user's rule) */
+  --ok: #2fbf71; --bad: #e5484d; --warn: #f0a020;
+  --gold-lt: var(--accent);
+  background-color: var(--bg-color, #000);      /* each look adds its own background picture (paths are per file) */
+  color: var(--ink); font-family: var(--font-text);
+}
+.metal { color: var(--title-ink, var(--ink)); }
+.silver { color: var(--name-ink, var(--ink)); }
+.rule { background: var(--rule, var(--accent)); height: var(--rule-h, 2px) !important; }
+
+.top { color: var(--top-ink, var(--muted)); font-family: var(--top-font, var(--font-display)); font-size: var(--top-size, 26px);
+  letter-spacing: var(--top-track, 6px); font-weight: var(--top-weight, 500); text-transform: var(--top-case, uppercase); top: var(--top-y, 44px); }
+.top .rule { width: var(--top-rule-w, 300px); }
+.pill { color: var(--accent); }
+
+.plate { position: absolute; padding: 0; clip-path: none; background: var(--panel); border: var(--panel-border, 0);
+  border-radius: var(--radius, 0); box-shadow: var(--panel-shadow, none); }
+.plate > .in { background: none; clip-path: none; border-radius: inherit; }
+.qtext { color: var(--q-ink, var(--ink)); font-family: var(--q-font, var(--font-text)); font-weight: var(--q-weight, 600);
+  letter-spacing: var(--q-track, 0); text-transform: var(--q-case, none); }
+
+.chip { clip-path: none; background: var(--chip-bg, var(--panel)); border: var(--chip-border, 0); color: var(--chip-ink, var(--ink));
+  border-radius: var(--chip-radius, var(--radius, 0)); font-family: var(--chip-font, var(--font-text)); font-weight: 600;
+  box-shadow: var(--chip-shadow, none); }
+.chip::before { background: var(--pc); border-radius: var(--chip-dot-radius, 0); box-shadow: var(--dot-ring, none); }
+.chip.on { background: var(--chip-on-bg, var(--pc)); color: var(--chip-on-ink, #fff); border-color: var(--chip-on-border, transparent); }
+.chip.on::before { background: var(--chip-on-ink, #fff); }
+.chip.on .tick, .chip.on .pts { color: var(--chip-on-ink, #fff); }
+.chip .tick, .chip .pts { color: var(--accent); }
+.chip.lost { border: 2px dashed var(--warn); color: var(--warn); }
+
+/* answers: same colors and shapes everywhere; a solid color block + a panel */
+.ans { clip-path: none; padding: 0; background: none; border: var(--panel-border, 0); border-radius: var(--radius, 0); overflow: hidden;
+  box-shadow: var(--panel-shadow, none); }
+.ans .in { clip-path: none; padding: 0 50px 0 0; gap: 0; background: linear-gradient(90deg, var(--c) 0, var(--c) 150px, var(--panel-solid) 150px); }
+.ans.a { --c: var(--A); } .ans.b { --c: var(--B); } .ans.c { --c: var(--C); } .ans.d { --c: var(--D); }
+.ans .key { position: absolute; left: 0; width: 150px; bottom: 16px; text-align: center; font-size: 26px; color: #fff; font-family: var(--font-display); }
+.ans svg.shape { width: 150px; height: 96px; margin-top: -24px; }
+.ans svg.shape g { fill: #fff; stroke: none; }
+.ans .t { padding-left: 40px; color: var(--ans-ink, var(--ink)); }
+.ans .count, .ans .mark { color: var(--ans-ink, var(--ink)); }
+.ans.right { box-shadow: 0 0 0 5px var(--accent); }
+.ans.dim .in { background: linear-gradient(90deg, var(--c) 0, var(--c) 150px, var(--panel-solid) 150px); opacity: .35; }
+
+.ring-face { fill: var(--ring-face, var(--panel-solid)); stroke: var(--ring-edge, transparent); }
+.ring-bg { stroke: var(--ring-track, rgba(128,128,128,.25)); }
+.ring-fg { stroke: var(--ring-fg, var(--accent)); }
+.ring .num { color: var(--ring-ink, var(--ink)); font-family: var(--num-font, var(--font-display)); }
+.answered .big { color: var(--ink); font-family: var(--num-font, var(--font-display)); }
+.answered .lab { color: var(--accent); }
+
+.playerlight { background: radial-gradient(ellipse 50% 32% at 34% 50%, var(--pc-a), transparent 70%); opacity: var(--pl-opacity, .6); }
+.band { top: var(--band-y, 372px); height: var(--band-h, 330px); background: var(--band, transparent); }
+.band::before, .band::after { background: var(--band-line, transparent); }
+.bname { color: var(--name-ink, var(--ink)); font-family: var(--name-font, var(--font-display)); font-weight: var(--name-weight, 700);
+  text-transform: var(--name-case, uppercase); letter-spacing: var(--name-track, 4px); filter: none; }
+.btag { color: var(--tag-ink, var(--accent)); font-family: var(--tag-font, var(--font-display)); }
+.nextline { color: var(--muted); } .nextline b { color: var(--ink); }
+
+.open-pill { clip-path: none; background: var(--accent); color: var(--accent-ink, #fff); border-radius: var(--pill-radius, var(--radius, 0));
+  font-family: var(--font-display); border: var(--pill-border, 0); box-shadow: var(--pill-shadow, none); }
+.banner-lost { background: #5a1010; color: #fff; }
+.paused-veil { background: var(--veil, rgba(0,0,0,.7)); }
+.answer-plate .lab { color: var(--accent); }
+.result-line { color: var(--ink); }
+.status { color: var(--muted); }
+
+.sb-title { color: var(--title-ink, var(--ink)); font-family: var(--sb-font, var(--font-display)); font-weight: var(--sb-weight, 700);
+  letter-spacing: var(--sb-track, 12px); text-transform: var(--sb-case, uppercase); }
+.row { clip-path: none; background: var(--row-bg, var(--panel)); border: var(--row-border, var(--panel-border, 0));
+  border-radius: var(--radius, 0); box-shadow: var(--row-shadow, none); }
+.row .pc { box-shadow: var(--dot-ring, none); }
+.row .rank { background: var(--rank-bg, transparent); color: var(--rank-ink, var(--muted)); border: var(--rank-border, 0);
+  border-radius: var(--rank-radius, 50%); font-family: var(--num-font, var(--font-display)); }
+.row .nm { color: var(--ink); font-family: var(--row-font, var(--font-display)); text-transform: var(--row-case, uppercase);
+  letter-spacing: var(--row-track, 2px); font-weight: var(--row-weight, 600); }
+.row .score { color: var(--score-ink, var(--accent)); font-family: var(--num-font, var(--font-display)); }
+.row.r1 { background: var(--r1-bg, var(--row-bg, var(--panel))); border: var(--r1-border, var(--row-border, 0)); }
+.row.r1 .rank { background: var(--accent); color: var(--accent-ink, #fff); border: 0; }
+.row.r1 .nm { color: var(--r1-ink, var(--ink)); } .row.r1 .score { color: var(--r1-score, var(--score-ink, var(--accent))); }
+
+.slot { clip-path: none; background: var(--panel); border: var(--panel-border, 0); border-radius: var(--radius, 0); color: var(--ink); }
+.slot.empty { background: transparent; border: 2px dashed var(--muted); color: var(--muted); }
+.slot .num { color: var(--muted); } .slot .new { color: var(--accent); }
+.lobby-title .brand-small, .lobby-title .brand-big, .lobby-title .quiz { color: var(--title-ink, var(--ink)); }
+.join-hint, .host-hint { color: var(--ink); }
+
+/* "Northern lights": night sky, a baked aurora, frosted glass cards (the frost is baked; no live blur on the Pi). */
+.stage { --bg-color: #050b18; --ink: #f2f7ff; --muted: #9db3c9; --accent: #7cf5c4; --accent-ink: #04121a;
+  --font-display: "Saira", sans-serif; --font-text: "Inter", sans-serif;
+  --panel: rgba(255,255,255,.08); --panel-solid: #142236; --panel-border: 1px solid rgba(255,255,255,.28); --radius: 28px;
+  --panel-shadow: 0 30px 60px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.25);
+  --chip-bg: rgba(255,255,255,.08); --chip-border: 1px solid rgba(255,255,255,.25); --chip-radius: 999px; --chip-dot-radius: 50%;
+  --chip-on-bg: #f2f7ff; --chip-on-ink: #04121a;
+  --top-weight: 400; --top-track: 8px; --top-ink: #c6f8e6;
+  --q-weight: 500;
+  --name-weight: 300; --name-track: 6px; --name-case: uppercase; --tag-ink: #7cf5c4; --tag-font: "Inter", sans-serif;
+  --ring-face: rgba(255,255,255,.06); --ring-edge: rgba(255,255,255,.3); --ring-track: rgba(255,255,255,.12); --ring-fg: #7cf5c4;
+  --row-weight: 400; --row-track: 4px; --score-ink: #f2f7ff; --rank-border: 1px solid rgba(255,255,255,.4);
+  --r1-bg: linear-gradient(90deg, rgba(124,245,196,.30), rgba(160,120,255,.18)); --r1-border: 1px solid #7cf5c4;
+  --sb-weight: 300; --sb-track: 30px;
+  --pl-opacity: .45; --pill-radius: 999px;
+  background: #050b18 url(background.jpg) 0 0 / 1920px 1080px no-repeat; }
+.top .rule { background: linear-gradient(90deg, transparent, rgba(124,245,196,.7), transparent); height: 1px !important; }
+.chip::before { left: 16px; top: 50%; width: 12px; height: 12px; bottom: auto; margin-top: -6px; }
+.chip { padding-left: 38px; }
+.open-pill { font-weight: 500; letter-spacing: 14px; box-shadow: 0 0 60px rgba(124,245,196,.45); }
+.bname { font-size: 230px; top: 380px; text-shadow: 0 0 40px rgba(124,245,196,.35); }
+.btag { top: 330px; font-size: 30px; letter-spacing: 12px; font-weight: 500; }
+.ring.big .num, .answered .big, .row .score { font-weight: 300; }
+.sb-title { font-size: 96px; } .sb-title .rule { background: linear-gradient(90deg, transparent, #7cf5c4, transparent); height: 1px !important; }
+.row .rank { font-weight: 400; }

@@ -395,7 +395,7 @@ class Game:
     def _player(self, player: int) -> Player:
         p = self.players.get(player)
         if p is None:
-            raise CommandError(f"no player {player}")
+            raise CommandError(f"Player {player} isn't in the game.")
         return p
 
     def cmd_adjust_score(self, player: int, delta: int):
@@ -410,7 +410,7 @@ class Game:
         p = self._player(player)
         name = " ".join(name.split())[:20]
         if not name:
-            raise CommandError("name is empty")
+            raise CommandError("Type a name first.")
         p.name = name
         p.named = True
         self.save_needed = True

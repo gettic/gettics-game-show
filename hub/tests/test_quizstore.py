@@ -50,7 +50,7 @@ class StoreTest(unittest.TestCase):
         q["rounds"][0]["questions"][0]["text"] = ""
         r = qs.save(self.root, "my-new-quiz", q)
         self.assertTrue(r["errors"])
-        self.assertIn("needs text", r["errors"][0])
+        self.assertIn("add a question text", r["errors"][0])
         got = qs.read(self.root, "my-new-quiz")
         self.assertEqual(got["quiz"]["rounds"][0]["questions"][0]["text"], "")
         self.assertFalse([x for x in quiz_mod.list_quizzes(self.root) if x["id"] == "my-new-quiz"][0]["ok"])

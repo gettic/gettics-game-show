@@ -75,14 +75,14 @@
       : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
     const r = await fetch("../api/" + path, opt);
     const j = await r.json().catch(() => ({}));
-    if (r.status === 401) { st.loggedIn = false; render(); throw new Error("login needed"); }
-    if (!r.ok) throw new Error(j.error || "error " + r.status);
+    if (r.status === 401) { st.loggedIn = false; render(); throw new Error("Please log in again."); }
+    if (!r.ok) throw new Error(j.error || "The hub didn't answer (error " + r.status + "). Try again.");
     return j;
   }
   async function upload(path, blob) {
     const r = await fetch("../api/" + path, { method: "POST", headers: { "Content-Type": "application/octet-stream", "X-GSB-Upload": "1" }, body: blob });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(j.error || "error " + r.status);
+    if (!r.ok) throw new Error(j.error || "The hub didn't answer (error " + r.status + "). Try again.");
     return j;
   }
   async function loadList() {
@@ -169,7 +169,7 @@
     for (const [path, m] of Object.entries(st.media)) if (used.has(path)) files.push({ name: path, data: m.bytes });
     downloadBlob(GSBZip.write(files), fileSlug() + ".zip");
     st.dirty = false; renderHeader();
-    toast("Saved as " + fileSlug() + ".zip in your Downloads. Put it on the box with \"Import a quiz .zip\".", true);
+    toast("Saved as " + fileSlug() + ".zip in your Downloads. Add it to the hub with \"Import a quiz .zip\".", true);
   }
 
   // ---------------------------------------------------------------- opening quizzes
@@ -216,7 +216,7 @@
       const keep = n => n.endsWith("quiz.json") || /(^|\/)media\/[^/]+\.(jpe?g|png|gif|webp|svg|mp3|ogg|wav|m4a)$/i.test(n);
       const files = await GSBZip.read(buf, keep);
       const qname = Object.keys(files).find(n => n === "quiz.json" || /^[^/]+\/quiz\.json$/.test(n));
-      if (!qname) throw new Error("no quiz.json in the zip");
+      if (!qname) throw new Error("This .zip has no quiz in it. Use one saved from the quiz editor.");
       const prefix = qname.slice(0, -"quiz.json".length);
       const quiz = JSON.parse(new TextDecoder().decode(files[qname]).replace(/^﻿/, ""));
       const media = {};
@@ -287,7 +287,7 @@
     if (!okExt.includes(ext)) return toast(`That file type can't be used. ${kind === "picture" ? "Pictures" : "Sounds"}: ${okExt.join(" ")}`);
     let { blob, name } = kind === "picture" ? await shrinkPicture(file) : { blob: file, name: file.name };
     if (blob.size > 20 * 1024 * 1024) return toast("The file is too large (max 20 MB)");
-    if (kind === "sound" && blob.size > 5 * 1024 * 1024) toast("Tip: a short clip (under 30 seconds) loads faster on the box", true);
+    if (kind === "sound" && blob.size > 5 * 1024 * 1024) toast("Tip: a short clip (under 30 seconds) loads faster on the hub", true);
     if (OFFLINE) {
       const clean = name.normalize("NFKD").replace(/[^\w.-]+/g, "-");
       let path = "media/" + clean, n = 2;
@@ -399,12 +399,12 @@
       else if (st.saveErr) status = `<span class="dot bad"></span>Not saved: ${esc(st.saveErr)}`;
       else status = st.dirty ? '<span class="dot warn"></span>Changes not saved yet' : '<span class="dot"></span>All changes saved';
       btns += OFFLINE ? `<button class="sbtn primary" data-act="export">Save as .zip</button>`
-        : `<button class="sbtn" data-act="export">Export .zip</button><button class="sbtn primary" data-act="save">Save</button>`;
+        : `<button class="sbtn" data-act="export">Download .zip</button><button class="sbtn primary" data-act="save">Save</button>`;
     }
     return `<header class="hdr" id="hdr"><span class="brand">QUIZ <b>EDITOR</b></span>
       ${st.quiz && st.view === "edit" ? `<span class="qt">${esc(st.quiz.title)}</span>` : ""}
       <span class="info" id="status">${status}</span><span class="hbtns">${btns}</span></header>
-      ${OFFLINE ? '<div class="banner off">Offline: opened from a folder on this PC. "Save as .zip" downloads your quiz; put it on the box with "Import a quiz .zip".</div>' : ""}`;
+      ${OFFLINE ? '<div class="banner off">Opened from this PC. "Save as .zip" downloads your quiz; add it to the hub with "Import a quiz .zip".</div>' : ""}`;
   }
   function renderHeader() {
     const h = document.getElementById("hdr");
@@ -412,7 +412,7 @@
   }
 
   function loginView() {
-    return `<main class="narrow"><div class="login"><h1>QUIZ <b>EDITOR</b></h1><div class="sub" style="text-align:center">Log in with the host password from the box's small screen.</div>
+    return `<main class="narrow"><div class="login"><h1>QUIZ <b>EDITOR</b></h1><div class="sub" style="text-align:center">Log in with the host password from the hub's small screen.</div>
       <input id="pw" type="password" placeholder="Password" autocomplete="current-password">
       <button class="btn primary big" data-act="login">Log in</button><div class="err">${esc(st.loginErr)}</div></div></main>`;
   }
@@ -420,10 +420,10 @@
   function homeView() {
     let h = '<main class="home">';
     if (!OFFLINE) {
-      h += `<h2>Your quizzes on the box</h2><div class="list">` + (st.quizzes.length ? st.quizzes.map(q => `
+      h += `<h2>Your quizzes on the hub</h2><div class="list">` + (st.quizzes.length ? st.quizzes.map(q => `
         <div class="qrow"><span class="t">${esc(q.title)}<small>${q.ok ? q.questions + " questions" : '<span class="badge">NEEDS FIXING</span> ' + esc(q.error)}</small></span>
         <button class="sbtn primary" data-act="open" data-id="${esc(q.id)}">Edit</button>
-        <a class="sbtn" href="../api/quiz/export?id=${encodeURIComponent(q.id)}">Export .zip</a>
+        <a class="sbtn" href="../api/quiz/export?id=${encodeURIComponent(q.id)}">Download .zip</a>
         ${st.armed === "del:" + q.id ? `<button class="sbtn confirm" data-act="delete" data-id="${esc(q.id)}">Tap again to delete</button>`
           : `<button class="sbtn ghost" data-act="arm" data-key="del:${esc(q.id)}">Delete</button>`}</div>`).join("")
         : '<div class="card sub">No quizzes yet. Make one below.</div>') + "</div>";
@@ -432,9 +432,9 @@
       <button class="tpl" data-act="blank"><b>Blank quiz</b><span>Start from nothing.</span></button>` +
       D.templates.map(t => `<button class="tpl" data-act="tpl" data-id="${esc(t.id)}"><b>${esc(t.title)}</b><span>${esc(t.description)}</span>
         <em>${t.quiz.rounds.reduce((a, r) => a + r.questions.length, 0)} example questions</em></button>`).join("") +
-      `<button class="tpl" data-act="ai"><b>Make it with AI</b><span>Pick a topic, copy the instruction into any AI chat and paste its answer back. Checked like a spreadsheet import.</span><em>Optional</em></button></div>`;
+      `<button class="tpl" data-act="ai"><b>Make it with AI</b><span>Pick a topic, copy the instruction into any AI chat and paste its answer back.</span><em>Optional</em></button></div>`;
     h += `<h2>Bring in a quiz</h2><div class="tpls two">
-      <label class="tpl"><b>Import a quiz .zip</b><span>${OFFLINE ? "Open a quiz you saved or exported before." : "A quiz exported from the editor (from this box, another box or a PC)."}</span>
+      <label class="tpl"><b>Import a quiz .zip</b><span>${OFFLINE ? "Open a quiz you saved or downloaded before." : "A quiz saved from the editor (from this hub, another hub or a PC)."}</span>
         <input type="file" accept=".zip" data-act="zipfile" class="hidden"></label>
       <label class="tpl"><b>Import a spreadsheet</b><span>Questions typed in Excel or Google Sheets, saved as CSV. One row per question.</span>
         <input type="file" accept=".csv,.txt" data-act="csvfile" class="hidden"></label></div>
@@ -450,10 +450,10 @@
     const nums = (max, cur) => Array.from({ length: max }, (_, i) => opt(i + 1, i + 1, cur)).join("");
     const chip = (t, label) => `<button class="chip ${a.types.includes(t) ? "on" : ""}" data-act="ai-type" data-v="${t}">${label}</button>`;
     let auto;
-    if (OFFLINE) auto = '<div class="sub">Making it automatically works in the editor on the box.</div>';
+    if (OFFLINE) auto = '<div class="sub">Making it automatically works in the editor on the hub.</div>';
     else if (!a.info) auto = '<div class="sub">Checking&hellip;</div>';
-    else if (!a.info.has_key) auto = '<div class="sub">Optional: save an Anthropic API key on the host page (AI quiz maker) to make quizzes here in one step.</div>';
-    else auto = `<div class="sub">Uses the Anthropic API key saved on the box (billed to that account). Needs internet: a LAN cable in the box.</div>
+    else if (!a.info.has_key) auto = '<div class="sub">Optional: save an AI key on the host page (AI quiz maker) to make quizzes here in one step.</div>';
+    else auto = `<div class="sub">Uses the AI key saved on the hub (billed to that account). Needs a LAN cable with internet in the hub.</div>
       ${a.busy ? '<div class="waitbox">Making the quiz&hellip; this can take a minute or two.</div>'
         : `<button class="btn primary big" data-act="ai-make">Make it automatically</button>`}`;
     return `<main class="home ai-main"><h2>Make a quiz with AI</h2><div class="sub" style="margin:-6px 0 14px">Optional. The AI writes the text; you check it, and add pictures or sounds yourself.</div>
@@ -467,7 +467,7 @@
           <label class="field"><span>Language</span><select data-ai="language">${ai.languages.map(l => opt(l, l, a.language)).join("")}</select></label>
         </div>
         <label class="field"><span>Players</span><select data-ai="level">${ai.levels.map(l => opt(l.id, l.label, a.level)).join("")}</select></label>
-        <div class="field"><span>Kinds of questions</span><div class="chips">${chip("buzz", "Buzz-in")}${chip("choice", "A-D")}${chip("truefalse", "True/false")}</div></div>
+        <div class="field"><span>Kinds of questions</span><div class="chips">${chip("buzz", "Buzz-in")}${chip("choice", "Multiple choice")}${chip("truefalse", "True / false")}</div></div>
         <div class="card auto"><b>Or make it automatically</b>${auto}<div class="err" style="text-align:left">${esc(a.err)}</div></div>
       </div>
       <div class="card">
@@ -593,7 +593,7 @@
       <input data-bind="round-title" value="${esc(r.title)}" maxlength="60"></label>
       <div class="row3"><button class="btn" data-act="rmove" data-d="-1" ${ri === 0 ? "disabled" : ""}>&#8593; Move up</button>
       <button class="btn" data-act="rmove" data-d="1" ${ri === st.quiz.rounds.length - 1 ? "disabled" : ""}>&#8595; Move down</button>
-      ${st.armed === "rdel" ? `<button class="btn confirm" data-act="rdel">Delete round + ${r.questions.length} questions?</button>`
+      ${st.armed === "rdel" ? `<button class="btn confirm" data-act="rdel">Tap again: delete round and ${r.questions.length} questions</button>`
         : `<button class="btn ghost" data-act="arm" data-key="rdel" ${st.quiz.rounds.length < 2 ? "disabled" : ""}>Delete round</button>`}</div>`;
   }
 
@@ -604,7 +604,7 @@
       <span class="qbtns"><button class="sbtn" data-act="qmove" data-d="-1" title="Move up">&#8593;</button><button class="sbtn" data-act="qmove" data-d="1" title="Move down">&#8595;</button>
       <button class="sbtn" data-act="qdup">Copy</button>${st.armed === "qdel" ? '<button class="sbtn confirm" data-act="qdel">Tap again to delete</button>' : '<button class="sbtn ghost" data-act="arm" data-key="qdel">Delete</button>'}</span></div>
       <div class="field"><span>What kind of question?</span></div>
-      <div class="tiles">${tile("buzz", "&#9889; Buzz-in", "First to buzz answers out loud")}${tile("choice", "A B C D", "Multiple choice with the side buttons")}
+      <div class="tiles">${tile("buzz", "&#9889; Buzz-in", "First to buzz answers out loud")}${tile("choice", "Multiple choice", "A B C D with the side buttons")}
       ${tile("media", "&#127912; Picture / sound", "Show a picture or play a clip")}${tile("truefalse", "True / false", "Two side buttons")}</div>`;
     if (k === "media") {
       h += `<div class="field"><span>How do players answer?</span></div><div class="seg big">
@@ -653,7 +653,7 @@
     const snd = q.sound ? `<div class="media"><audio controls preload="none" src="${esc(mediaUrl(q.sound))}"></audio><span class="mname">${esc(q.sound.replace("media/", ""))}</span>
         <button class="sbtn ghost" data-act="mdel" data-v="sound">Remove</button></div>`
       : `<label class="btn"><input type="file" accept="${D.sound_ext.join(",")}" data-act="mfile" data-v="sound" class="hidden">&#127925; Add a sound clip</label>`;
-    return `<div class="mblock">${pic}${snd}<small class="sub">Pictures: JPG, PNG, GIF, WebP or SVG (big photos are made smaller for the box). Sounds: MP3, OGG, WAV or M4A; the clip plays when the question appears, and the host can play it again.</small></div>`;
+    return `<div class="mblock">${pic}${snd}<small class="sub">Pictures: JPG, PNG, GIF, WebP, SVG. Sounds: MP3, OGG, WAV, M4A. A sound plays when the question appears; the host can replay it.</small></div>`;
   }
 
   function settingsForm() {
@@ -743,7 +743,7 @@
       case "arm": return arm(b.dataset.key);
       case "delete":
         if (was !== "del:" + b.dataset.id) return render();
-        try { await api("quiz/delete", { id: b.dataset.id }); toast("Moved to the box's trash folder", true); } catch (err) { toast(err.message); }
+        try { await api("quiz/delete", { id: b.dataset.id }); toast("Moved to the hub's trash folder", true); } catch (err) { toast(err.message); }
         await loadList(); return render();
       case "save": return save();
       case "export": return exportZip();
@@ -762,7 +762,7 @@
       }
       case "ai-fix": {
         const ok = await copyText(GSBAI.fixMessage(st.csv.problems));
-        return toast(ok ? "Copied. Paste it into the same AI chat." : "Could not copy", ok);
+        return toast(ok ? "Copied. Paste it into the same AI chat." : "Could not copy. Try again.", ok);
       }
       case "ai-check": {
         const text = ($("#ai-paste") || {}).value || st.ai.paste;
@@ -850,7 +850,7 @@
     try {
       const r = await fetch("../api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: pw }) });
       const j = await r.json();
-      if (!r.ok) throw new Error(j.error || "login failed");
+      if (!r.ok) throw new Error(j.error || "Log in failed. Check the password.");
       st.loggedIn = true; st.loginErr = ""; await loadList(); render();
     } catch (err) { st.loginErr = err.message; render(); }
   }
@@ -882,7 +882,7 @@
       try {
         const w = await (await fetch("../api/whoami", { cache: "no-store" })).json();
         st.loggedIn = !!w.host;
-      } catch (e) { st.loggedIn = false; st.loginErr = "Can't reach the box."; }
+      } catch (e) { st.loggedIn = false; st.loginErr = "Can't reach the hub."; }
       if (st.loggedIn) await loadList();
     }
     if (!st.loggedIn) return render();

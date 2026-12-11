@@ -1,7 +1,7 @@
 {
  "format": 1,
  "title": "Mixed quiz night",
- "description": "Three rounds: buzz-in, multiple choice A-D and true/false. Replace the example questions with your own.",
+ "description": "Three rounds: buzz-in, multiple choice and true / false. Replace the example questions with your own.",
  "settings": {},
  "rounds": [
   {
@@ -21,7 +21,7 @@
    ]
   },
   {
-   "title": "Round 3: True or false",
+   "title": "Round 3: True / false",
    "questions": [
     {"id": "q7", "type": "truefalse", "text": "A group of flamingos is called a flamboyance.", "correct": true},
     {"id": "q8", "type": "truefalse", "text": "The Great Wall of China can be seen from the Moon with the naked eye.", "correct": false},

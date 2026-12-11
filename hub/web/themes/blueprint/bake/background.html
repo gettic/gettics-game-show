@@ -1,0 +1,15 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{margin:0;padding:0}html,body{width:1920px;height:1080px;overflow:hidden;background:#0c3b7a}
+.base{position:absolute;inset:0;background:radial-gradient(ellipse 80% 80% at 50% 45%,#11488f,#0a2f63)}
+.g1{position:absolute;inset:0;background:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px) 0 0/24px 24px}
+.g2{position:absolute;inset:0;background:linear-gradient(rgba(255,255,255,.16) 1px,transparent 1px) 0 0/120px 120px,linear-gradient(90deg,rgba(255,255,255,.16) 1px,transparent 1px) 0 0/120px 120px}
+.frame{position:absolute;left:30px;top:30px;right:30px;bottom:30px;border:2px solid rgba(255,255,255,.7)}
+.box{position:absolute;right:30px;bottom:30px;width:420px;height:90px;border-left:2px solid rgba(255,255,255,.7);border-top:2px solid rgba(255,255,255,.7);color:rgba(255,255,255,.75);font:500 16px/1.6 sans-serif;letter-spacing:3px;padding:10px 18px;box-sizing:border-box}
+.noise{position:absolute;inset:0;opacity:.18;mix-blend-mode:overlay}
+</style></head><body><div class="base"></div><div class="g1"></div><div class="g2"></div><div class="frame"></div>
+<svg style="position:absolute;inset:0" width="1920" height="1080" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.5">
+<circle cx="1700" cy="230" r="150"/><circle cx="1700" cy="230" r="110" stroke-dasharray="8 6"/><path d="M1520 230H1880M1700 50V410"/>
+<path d="M90 980H600M90 970V990M600 970V990"/></svg>
+
+<svg class="noise" width="1920" height="1080"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>
+</body></html>

@@ -164,7 +164,7 @@ class AITest(unittest.TestCase):
         self.api.answer(bad, thinking=False)
         r = aiquiz.make(self.keys, self.opts())
         self.assertGreaterEqual(len(r["errors"]), 3)
-        self.assertTrue(any("options must be 2-4" in e for e in r["errors"]))
+        self.assertTrue(any("fill in 2 to 4 answers" in e for e in r["errors"]))
 
     def test_stop_reasons_and_broken_answers(self):
         self.keys.set_key(FAKE_KEY)
@@ -180,9 +180,9 @@ class AITest(unittest.TestCase):
 
     def test_http_errors_in_plain_words(self):
         self.keys.set_key(FAKE_KEY)
-        for status, want in ((401, "not accepted"), (402, "billing"), (403, "isn't allowed"), (404, "Unknown model"),
+        for status, want in ((401, "wasn't accepted"), (402, "billing"), (403, "can't do this"), (404, "Unknown AI model"),
                              (429, "Wait a minute"), (500, "busy"), (529, "busy"), (504, "busy"),
-                             (400, "refused")):
+                             (400, "said no")):
             self.api.error(status)
             with self.assertRaisesRegex(aiquiz.AIError, want, msg=str(status)):
                 aiquiz.make(self.keys, self.opts())
@@ -200,7 +200,7 @@ class AITest(unittest.TestCase):
         self.api = FakeAPI()                       # for tearDown
 
     def test_options_and_no_key(self):
-        with self.assertRaisesRegex(aiquiz.AIError, "No API key"):
+        with self.assertRaisesRegex(aiquiz.AIError, "No AI key"):
             aiquiz.make(self.keys, self.opts())
         self.keys.set_key(FAKE_KEY)
         for bad, want in (({"topic": " "}, "topic"), ({"count": 99}, "1 to 40"), ({"count": "x"}, "numbers")):

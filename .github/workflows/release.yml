@@ -1,0 +1,239 @@
+# Release build for Gettic's Game Show.
+#
+# Tag push vX.Y.Z -> tests, build, sign, Pi images, DRAFT release with all files.
+#                    The release agent (/commit) checks the draft and publishes it.
+# Manual run      -> tests + unsigned build as workflow artifacts only (no signing, no release).
+#                    Tick "build_image" to also try the Pi image build.
+#
+# The signing key (secret GSB_SIGNING_KEY, ECDSA P-256) is only used on tag builds, never printed,
+# and deleted from the runner after use. Its public half is hub/pi/keys/release-public.pem and
+# firmware/src/buzzer/fw_pubkey.h; the build stops if they don't match the secret.
+name: release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      build_image:
+        description: "Also build the Pi images (test run, unsigned)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  PLATFORMIO_VERSION: "6.2.0"
+  # Raspberry Pi OS Lite (64-bit), official download; sha256 from the official .sha256 file next to it.
+  RASPIOS_URL: "https://downloads.raspberrypi.com/raspios_lite_arm64/images/raspios_lite_arm64-2026-12-10/2026-12-10-raspios-trixie-arm64-lite.img.xz"
+  RASPIOS_SHA256: "0e3fef94294c589a1ef202f07f57edccaed405609b3e14b30527fa426aea62fb"
+  WIFI_COUNTRY: "DK"
+  IS_TAG: ${{ startsWith(github.ref, 'refs/tags/v') }}
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    outputs:
+      v: ${{ steps.v.outputs.v }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with: { python-version: "3.12" }
+      - id: v
+        name: Version must match everywhere
+        run: |
+          set -eu
+          V=$(sed 's/^v//' VERSION | tr -d '\r\n')
+          grep -qF "GSB_FW_VERSION=\\\"$V\\\"" firmware/platformio.ini || { echo "firmware/platformio.ini version is not $V"; exit 1; }
+          grep -qF "VERSION = \"$V\"" hub/gsb_hub/__init__.py || { echo "hub/gsb_hub/__init__.py version is not $V"; exit 1; }
+          if [ "$IS_TAG" = true ] && [ "$GITHUB_REF_NAME" != "v$V" ]; then echo "tag $GITHUB_REF_NAME is not v$V"; exit 1; fi
+          echo "v=$V" >> "$GITHUB_OUTPUT"
+      - name: Firmware logic tests (PC)
+        run: sh firmware/test/run_native_tests.sh
+      - name: Hub tests
+        working-directory: hub
+        run: python -m unittest discover -s tests
+
+  firmware:
+    needs: check
+    runs-on: ubuntu-24.04
+    env:
+      V: ${{ needs.check.outputs.v }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with: { python-version: "3.12" }
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/.platformio
+          key: pio-${{ runner.os }}-${{ env.PLATFORMIO_VERSION }}-${{ hashFiles('firmware/platformio.ini') }}
+      - run: pip install "platformio==$PLATFORMIO_VERSION"
+      - name: Build both boards
+        working-directory: firmware
+        run: pio run -e buzzer -e hub_radio
+      - name: Release files
+        run: |
+          set -eu
+          ESPTOOL="python $HOME/.platformio/packages/tool-esptoolpy/esptool.py"
+          APP0=$HOME/.platformio/packages/framework-arduinoespressif32/tools/partitions/boot_app0.bin
+          mkdir -p out
+          merge() {
+            B=firmware/.pio/build/$1
+            $ESPTOOL --chip esp32 merge_bin -o "$2" --flash_mode dio --flash_size 4MB \
+              0x1000 "$B/bootloader.bin" 0x8000 "$B/partitions.bin" 0xe000 "$APP0" 0x10000 "$B/firmware.bin"
+          }
+          cp firmware/.pio/build/buzzer/firmware.bin "out/buzzer-$V.bin"   # app only: update over Wi-Fi (PROTOCOL.md C2)
+          merge buzzer    "out/buzzer-$V-factory.bin"                      # whole flash at 0x0: first flash of a new buzzer
+          merge hub_radio "out/hub-radio-$V.bin"                           # whole flash at 0x0 (PROTOCOL.md C1)
+          PROTO=$(grep -oP 'PROTO = \K[0-9]+' firmware/lib/gsb_core/src/gsb_hub.h)
+          SHA=$(sha256sum "out/hub-radio-$V.bin" | cut -d' ' -f1)
+          printf '{"version":"%s","proto":%s,"sha256":"%s","chip":"esp32","file":"hub-radio-%s.bin"}\n' \
+            "$V" "$PROTO" "$SHA" "$V" > out/hub-radio-manifest.json
+          for f in out/*.bin; do [ -s "$f" ] || { echo "empty: $f"; exit 1; }; done
+          ls -l out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { name: firmware, path: out/, retention-days: 5, if-no-files-found: error }
+
+  cases:
+    needs: check
+    runs-on: ubuntu-24.04
+    env:
+      V: ${{ needs.check.outputs.v }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false }
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends openscad zip
+      - name: One STL per printable part
+        run: |
+          set -eu
+          mkdir -p cases out
+          stl() {   # <scad file> <name prefix> <parts...>
+            f=$1; n=$2; shift 2
+            for p in "$@"; do openscad -o "cases/$n-$p.stl" -D "part=\"$p\"" "$f"; done
+          }
+          stl hardware/buzzer/buzzer_case.scad buzzer half_front half_back hatch top_cap band bottom_cap key_sled key_cap
+          stl hardware/hub/hub_case.scad hub shell lid front_panel back_panel ssd_bar adapter_bar
+          stl hardware/hub/hub_case_compact.scad hub-compact shell tray lid front_panel adapter_bar port_hatch sd_hatch
+          for f in cases/*.stl; do [ -s "$f" ] || { echo "empty: $f"; exit 1; }; done
+          cp LICENSE LICENSE-CC-BY-NC-SA-4.0 cases/
+          (cd cases && zip -q -X "../out/cases-$V.zip" *)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { name: cases, path: out/, retention-days: 5, if-no-files-found: error }
+
+  hub:
+    needs: [check, firmware]
+    runs-on: ubuntu-24.04
+    env:
+      V: ${{ needs.check.outputs.v }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with: { python-version: "3.12" }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with: { name: firmware, path: fw }
+      - name: This repository goes into release.json (online updates come from its releases)
+        run: python .github/scripts/sigtool.py set-repo hub/pi/release.json "$GITHUB_REPOSITORY"
+      - name: hub zip and update file
+        run: |
+          set -eu
+          mkdir -p out
+          python .github/scripts/sigtool.py hub-zip hub "out/hub-$V.zip"
+          python hub/pi/build/make_release.py --out out \
+            --radio-bin "fw/hub-radio-$V.bin" --radio-manifest fw/hub-radio-manifest.json
+      - name: Smoke test (server starts and answers, no radio)
+        working-directory: hub
+        run: |
+          set -eu
+          D=$(mktemp -d)
+          python -m gsb_hub --data "$D" --radio none --bind 127.0.0.1 --port 8099 &
+          PID=$!
+          ok=0
+          for i in $(seq 1 30); do
+            if curl -fsS -o /dev/null http://127.0.0.1:8099/api/health; then ok=1; break; fi
+            sleep 1
+          done
+          kill "$PID" || true
+          wait "$PID" || true
+          [ "$ok" = 1 ] || { echo "hub did not answer /api/health"; exit 1; }
+      - name: Signing key must match the public keys in the repo
+        if: env.IS_TAG == 'true'
+        env:
+          GSB_SIGNING_KEY: ${{ secrets.GSB_SIGNING_KEY }}
+        run: |
+          set -eu
+          umask 077
+          [ -n "$GSB_SIGNING_KEY" ] || { echo "secret GSB_SIGNING_KEY is missing"; exit 1; }
+          printf '%s\n' "$GSB_SIGNING_KEY" > "$RUNNER_TEMP/gsb-key.pem"
+          python .github/scripts/sigtool.py check-keys "$RUNNER_TEMP/gsb-key.pem" \
+            hub/pi/keys/release-public.pem firmware/src/buzzer/fw_pubkey.h
+      - name: Sign (hub update .sig = DER; buzzer .sig = base64 raw r||s, PROTOCOL.md C2)
+        if: env.IS_TAG == 'true'
+        run: |
+          set -eu
+          K="$RUNNER_TEMP/gsb-key.pem"
+          P=hub/pi/keys/release-public.pem
+          openssl dgst -sha256 -sign "$K" -out "out/gsb-hub-$V.tar.gz.sig" "out/gsb-hub-$V.tar.gz"
+          openssl dgst -sha256 -verify "$P" -signature "out/gsb-hub-$V.tar.gz.sig" "out/gsb-hub-$V.tar.gz"
+          python .github/scripts/sigtool.py sign-buzzer "$K" "$P" "fw/buzzer-$V.bin" "out/buzzer-$V.bin.sig"
+      - name: Remove the key from the runner
+        if: always()
+        run: rm -f "$RUNNER_TEMP/gsb-key.pem"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { name: hub, path: out/, retention-days: 5, if-no-files-found: error }
+
+  image:
+    needs: [check, hub]
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.build_image
+    runs-on: ubuntu-24.04-arm          # arm64: the image's chroot runs natively
+    timeout-minutes: 150
+    env:
+      V: ${{ needs.check.outputs.v }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with: { name: hub, path: hub-out }
+      - name: Free disk space (the images need about 10 GB)
+        run: |
+          sudo rm -rf /usr/local/lib/android /opt/hostedtoolcache /usr/share/dotnet /usr/local/share/boost || true
+          df -h /
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends xz-utils parted fdisk dosfstools e2fsprogs rsync
+      - name: Download Raspberry Pi OS Lite (checked against the pinned sha256 by make-image.sh)
+        run: curl -fsSL --retry 3 -o raspios.img.xz "$RASPIOS_URL"
+      - name: Build the SSD and start card images
+        run: sudo bash hub/pi/build/make-image.sh raspios.img.xz "$RASPIOS_SHA256" "hub-out/gsb-hub-$V.tar.gz" img "$WIFI_COUNTRY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { name: image, path: img/, retention-days: 3, compression-level: 0, if-no-files-found: error }
+
+  release:
+    needs: [check, firmware, cases, hub, image]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      V: ${{ needs.check.outputs.v }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with: { path: a, merge-multiple: true }
+      - name: Draft release (the release agent checks and publishes it)
+        run: |
+          set -eu
+          cd a
+          F="buzzer-$V.bin buzzer-$V.bin.sig buzzer-$V-factory.bin hub-radio-$V.bin \
+             hub-$V.zip gsb-hub-$V.tar.gz gsb-hub-$V.tar.gz.sig cases-$V.zip \
+             gameshow-ssd-$V.img.xz gameshow-startcard-$V.img.xz gameshow-$V.sha256"
+          for f in $F; do [ -s "$f" ] || { echo "missing or empty: $f"; exit 1; }; done
+          sha256sum $F > SHA256SUMS.txt
+          gh release create "v$V" $F SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
+            --title "Gettic's Game Show v$V" \
+            --notes "Draft built by GitHub Actions run $GITHUB_RUN_ID. Release notes are added before publishing."

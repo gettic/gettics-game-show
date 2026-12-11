@@ -46,28 +46,28 @@ def normalize(data: dict) -> tuple[dict, list[str], list[str]]:
     errors: list[str] = []
     warnings: list[str] = []
     if not isinstance(data, dict):
-        return {}, ["quiz is not an object"], []
+        return {}, ["This quiz is damaged; make it again in the editor."], []
     fmt = data.get("format", FORMAT)
     if not isinstance(fmt, int) or fmt > FORMAT:
-        errors.append(f"quiz format {fmt!r} is newer than this hub understands ({FORMAT})")
+        errors.append("This quiz needs a newer version: update the hub (host page).")
     quiz = dict(data)
     quiz["format"] = FORMAT
     quiz["title"] = str(data.get("title") or "Untitled quiz")
     given = data.get("settings") or {}
     if not isinstance(given, dict):
-        errors.append("settings must be an object")
+        errors.append("The quiz settings are damaged; make the quiz again in the editor.")
         given = {}
     quiz["settings"] = given
     rounds = data.get("rounds")
     if not isinstance(rounds, list) or not rounds:
-        errors.append("quiz needs at least one round")
+        errors.append("The quiz needs at least one round.")
         rounds = []
     seen_ids = set()
     out_rounds = []
     for ri, rnd in enumerate(rounds):
-        where_r = f"round {ri + 1}"
+        where_r = f"Round {ri + 1}"
         if not isinstance(rnd, dict):
-            errors.append(f"{where_r}: not an object")
+            errors.append(f"{where_r}: this round is damaged; make it again in the editor")
             continue
         r = dict(rnd)
         r["title"] = str(rnd.get("title") or f"Round {ri + 1}")
@@ -79,29 +79,29 @@ def normalize(data: dict) -> tuple[dict, list[str], list[str]]:
         for qi, q in enumerate(qs):
             where = f"{where_r}, question {qi + 1}"
             if not isinstance(q, dict):
-                errors.append(f"{where}: not an object")
+                errors.append(f"{where}: this question is damaged; make it again in the editor")
                 continue
             q = dict(q)
             qid = q.get("id") or f"r{ri + 1}q{qi + 1}"
             if not isinstance(qid, str) or not _ID_OK.match(qid) or qid in seen_ids:
-                errors.append(f"{where}: id {qid!r} is missing, invalid or used twice")
+                errors.append(f"{where}: this question is damaged; make it again in the editor")
             seen_ids.add(qid)
             q["id"] = qid
             t = q.get("type")
             if t not in TYPES:
-                errors.append(f"{where}: type must be one of {', '.join(TYPES)}")
+                errors.append(f"{where}: this question is damaged; make it again in the editor")
             text = q.get("text")
             if not (isinstance(text, str) and text.strip()) and not q.get("picture") and not q.get("sound"):
-                errors.append(f"{where}: needs text, a picture or a sound")
+                errors.append(f"{where}: add a question text, a picture or a sound")
             q["text"] = text if isinstance(text, str) else ""
             for m in ("picture", "sound"):
                 q.setdefault(m, None)
                 if not _media_ok(q[m]):
-                    errors.append(f"{where}: {m} path {q[m]!r} must be a file inside the quiz folder")
+                    errors.append(f"{where}: the {m} must be in the quiz's media folder")
             for num in ("points", "time"):
                 v = q.get(num)
                 if v is not None and (isinstance(v, bool) or not isinstance(v, int) or v < 0):
-                    errors.append(f"{where}: {num} must be a whole number of 0 or more (or empty)")
+                    errors.append(f"{where}: {'points' if num == 'points' else 'answer time'} must be a whole number of 0 or more (or empty)")
                 q.setdefault(num, None)
             q.setdefault("notes", "")
             if t == "buzz":
@@ -110,14 +110,14 @@ def normalize(data: dict) -> tuple[dict, list[str], list[str]]:
                 opts = q.get("options")
                 if not isinstance(opts, list) or not 2 <= len(opts) <= 4 or \
                         not all(isinstance(o, str) and o.strip() for o in opts):
-                    errors.append(f"{where}: options must be 2-4 non-empty texts")
+                    errors.append(f"{where}: fill in 2 to 4 answers")
                     opts = opts if isinstance(opts, list) else []
                 c = q.get("correct")
                 if c not in LETTERS[:max(len(opts), 0)]:
-                    errors.append(f"{where}: correct must be one of {', '.join(LETTERS[:len(opts)]) or 'A-D'}")
+                    errors.append(f"{where}: pick the right answer ({', '.join(LETTERS[:len(opts)]) or 'A-D'})")
             elif t == "truefalse":
                 if not isinstance(q.get("correct"), bool):
-                    errors.append(f"{where}: correct must be true or false")
+                    errors.append(f"{where}: pick the right answer (true or false)")
             out_qs.append(q)
         r["questions"] = out_qs
         out_rounds.append(r)

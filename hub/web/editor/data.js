@@ -23,7 +23,7 @@ window.GSB_EDITOR_DATA = {
    "choices": [
     {
      "value": "lock_out_player",
-     "label": "Others can buzz; the wrong player is locked out for this question"
+     "label": "Others can buzz; the wrong player sits out"
     },
     {
      "value": "reopen_all",
@@ -128,7 +128,7 @@ window.GSB_EDITOR_DATA = {
    "key": "decision_window_ms",
    "kind": "int",
    "default": 30,
-   "label": "Wait this long after the first buzz arrives before picking the fastest (radio delay allowance)",
+   "label": "Extra wait to find the fastest buzz (ms)",
    "group": "Buzz-in",
    "help": "",
    "advanced": true,
@@ -364,7 +364,7 @@ window.GSB_EDITOR_DATA = {
    "choices": [
     {
      "value": "press_to_join",
-     "label": "Press to join; the host types the name; each buzzer keeps its color"
+     "label": "Press to join; host types names; colors stay"
     },
     {
      "value": "fixed_numbers",
@@ -376,7 +376,7 @@ window.GSB_EDITOR_DATA = {
    "key": "theme",
    "kind": "text",
    "default": "primetime",
-   "label": "Look (theme folder)",
+   "label": "Look",
    "group": "Show",
    "help": "",
    "advanced": false
@@ -512,11 +512,11 @@ window.GSB_EDITOR_DATA = {
   {
    "id": "mixed-quiz",
    "title": "Mixed quiz night",
-   "description": "Three rounds: buzz-in, multiple choice A-D and true/false. Replace the example questions with your own.",
+   "description": "Three rounds: buzz-in, multiple choice and true / false. Replace the example questions with your own.",
    "quiz": {
     "format": 1,
     "title": "Mixed quiz night",
-    "description": "Three rounds: buzz-in, multiple choice A-D and true/false. Replace the example questions with your own.",
+    "description": "Three rounds: buzz-in, multiple choice and true / false. Replace the example questions with your own.",
     "settings": {},
     "rounds": [
      {
@@ -614,7 +614,7 @@ window.GSB_EDITOR_DATA = {
       ]
      },
      {
-      "title": "Round 3: True or false",
+      "title": "Round 3: True / false",
       "questions": [
        {
         "id": "q7",
@@ -656,12 +656,12 @@ window.GSB_EDITOR_DATA = {
   },
   {
    "id": "true-false-quickfire",
-   "title": "True or false quickfire",
-   "description": "One fast round of true/false questions with short answer times. Good as a warm-up.",
+   "title": "True / false quickfire",
+   "description": "One fast round of true / false questions with short answer times. Good as a warm-up.",
    "quiz": {
     "format": 1,
-    "title": "True or false quickfire",
-    "description": "One fast round of true/false questions with short answer times. Good as a warm-up.",
+    "title": "True / false quickfire",
+    "description": "One fast round of true / false questions with short answer times. Good as a warm-up.",
     "settings": {
      "truefalse_time_s": 7,
      "scoreboard_when": "after_round"
@@ -734,6 +734,153 @@ window.GSB_EDITOR_DATA = {
  "themes": {
   "primetime": {
    "name": "Big prime-time show",
+   "answers": {
+    "A": {
+     "color": "#d9822b",
+     "shape": "star"
+    },
+    "B": {
+     "color": "#1f9fbf",
+     "shape": "hexagon"
+    },
+    "C": {
+     "color": "#b8326f",
+     "shape": "heart"
+    },
+    "D": {
+     "color": "#3a9a57",
+     "shape": "plus"
+    }
+   }
+  },
+  "arcade": {
+   "name": "Neon arcade",
+   "answers": {
+    "A": {
+     "color": "#d9822b",
+     "shape": "star"
+    },
+    "B": {
+     "color": "#1f9fbf",
+     "shape": "hexagon"
+    },
+    "C": {
+     "color": "#b8326f",
+     "shape": "heart"
+    },
+    "D": {
+     "color": "#3a9a57",
+     "shape": "plus"
+    }
+   }
+  },
+  "aurora": {
+   "name": "Northern lights",
+   "answers": {
+    "A": {
+     "color": "#d9822b",
+     "shape": "star"
+    },
+    "B": {
+     "color": "#1f9fbf",
+     "shape": "hexagon"
+    },
+    "C": {
+     "color": "#b8326f",
+     "shape": "heart"
+    },
+    "D": {
+     "color": "#3a9a57",
+     "shape": "plus"
+    }
+   }
+  },
+  "blueprint": {
+   "name": "Blueprint",
+   "answers": {
+    "A": {
+     "color": "#d9822b",
+     "shape": "star"
+    },
+    "B": {
+     "color": "#1f9fbf",
+     "shape": "hexagon"
+    },
+    "C": {
+     "color": "#b8326f",
+     "shape": "heart"
+    },
+    "D": {
+     "color": "#3a9a57",
+     "shape": "plus"
+    }
+   }
+  },
+  "brutalist": {
+   "name": "Brutalist",
+   "answers": {
+    "A": {
+     "color": "#d9822b",
+     "shape": "star"
+    },
+    "B": {
+     "color": "#1f9fbf",
+     "shape": "hexagon"
+    },
+    "C": {
+     "color": "#b8326f",
+     "shape": "heart"
+    },
+    "D": {
+     "color": "#3a9a57",
+     "shape": "plus"
+    }
+   }
+  },
+  "christmas": {
+   "name": "Christmas evening",
+   "answers": {
+    "A": {
+     "color": "#d9822b",
+     "shape": "star"
+    },
+    "B": {
+     "color": "#1f9fbf",
+     "shape": "hexagon"
+    },
+    "C": {
+     "color": "#b8326f",
+     "shape": "heart"
+    },
+    "D": {
+     "color": "#3a9a57",
+     "shape": "plus"
+    }
+   }
+  },
+  "deco": {
+   "name": "Art Deco gala",
+   "answers": {
+    "A": {
+     "color": "#d9822b",
+     "shape": "star"
+    },
+    "B": {
+     "color": "#1f9fbf",
+     "shape": "hexagon"
+    },
+    "C": {
+     "color": "#b8326f",
+     "shape": "heart"
+    },
+    "D": {
+     "color": "#3a9a57",
+     "shape": "plus"
+    }
+   }
+  },
+  "studio": {
+   "name": "Modern studio",
    "answers": {
     "A": {
      "color": "#d9822b",

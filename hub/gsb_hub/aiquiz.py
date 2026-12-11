@@ -222,16 +222,16 @@ def build_request(o: dict, model: str) -> dict:
 
 
 HTTP_MESSAGES = {
-    400: "The request was refused ({kind}).",
-    401: "The API key was not accepted. Check it on the host page (AI quiz maker).",
-    402: "Your Anthropic account has a billing problem (no credit left?).",
-    403: "This API key isn't allowed to do this.",
-    404: "Unknown model \"{model}\". Check the model on the host page.",
-    413: "The request was too large.",
+    400: "The AI service said no ({kind}). Try again or change the topic.",
+    401: "The AI key wasn't accepted. Check it on the host page (AI quiz maker).",
+    402: "The AI account has a billing problem (out of credit?).",
+    403: "This AI key can't do this. Check it on the host page.",
+    404: "Unknown AI model \"{model}\". Check it on the host page.",
+    413: "Too much at once. Ask for fewer questions.",
     429: "Too many requests or a spending limit was reached. Wait a minute and try again.",
 }
-NO_INTERNET = ("No internet. The box's own Wi-Fi is the game hotspot, so plug a LAN cable with internet into the "
-               "box and try again.")
+NO_INTERNET = ("No internet. The hub's own Wi-Fi is the game hotspot, so plug a LAN cable with internet into the "
+               "hub and try again.")
 
 
 def call_api(body: dict, key: str, opener=None, timeout: float = TIMEOUT_S) -> dict:
@@ -257,12 +257,12 @@ def call_api(body: dict, key: str, opener=None, timeout: float = TIMEOUT_S) -> d
             raise AIError(HTTP_MESSAGES[code].format(kind=kind or code, model=body.get("model")))
         if code >= 500:
             raise AIError("The AI service is busy or has a problem right now. Try again in a few minutes.")
-        raise AIError(f"The request was refused ({kind or code}).")
+        raise AIError(f"The AI service said no ({kind or code}). Try again or change the topic.")
     except ssl.SSLError as e:
-        raise AIError(NO_INTERNET + " (Secure connection failed: the box's clock is set once it has internet.)") from None
+        raise AIError(NO_INTERNET) from None
     except (urllib.error.URLError, TimeoutError, OSError) as e:
         if isinstance(getattr(e, "reason", None), ssl.SSLError):
-            raise AIError(NO_INTERNET + " (Secure connection failed: the box's clock is set once it has internet.)") from None
+            raise AIError(NO_INTERNET) from None
         if isinstance(e, TimeoutError) or "timed out" in str(e):
             raise AIError("No answer in time. Try fewer questions, or try again later.") from None
         raise AIError(NO_INTERNET) from None
@@ -333,7 +333,7 @@ def make(store: KeyStore, opts, opener=None) -> dict:
     """The whole job: check options, call the API, turn the answer into a checked quiz draft."""
     key = store.key()
     if not key:
-        raise AIError("No API key on this box yet. Add one on the host page (AI quiz maker).")
+        raise AIError("No AI key on this hub yet. Add one on the host page (AI quiz maker).")
     o = check_options(opts)
     if not _busy.acquire(blocking=False):
         raise AIError("A quiz is already being made. Wait for it to finish.")

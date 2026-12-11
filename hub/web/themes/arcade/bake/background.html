@@ -1,0 +1,31 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- BAKE ONLY: rendered once to background.png (sky, horizon glow, perspective grid, stars, scanlines). -->
+<style>
+*{margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#04030c}
+.l{position:absolute;inset:0}
+.sky{background:linear-gradient(180deg,#05030f 0%,#0a0520 45%,#1a0838 66%,#07040f 67%,#05030c 100%)}
+.stars{bottom:420px;background:
+  radial-gradient(circle,rgba(255,255,255,.55) 0 1px,transparent 1.6px) 0 0/97px 83px,
+  radial-gradient(circle,rgba(160,220,255,.35) 0 1px,transparent 1.6px) 40px 30px/151px 127px;opacity:.45;
+  -webkit-mask:linear-gradient(180deg,#000,transparent)}
+.horizon{position:absolute;left:0;right:0;top:716px;height:3px;filter:blur(.6px);
+  background:linear-gradient(90deg,transparent,#ff2bd6 20%,#ffd1f5 50%,#ff2bd6 80%,transparent)}
+.hglow{position:absolute;left:-200px;right:-200px;top:610px;height:220px;filter:blur(60px);
+  background:radial-gradient(ellipse 50% 50% at 50% 50%,rgba(255,43,214,.45),transparent 70%)}
+.cglow{position:absolute;left:300px;right:300px;top:120px;height:520px;filter:blur(110px);
+  background:radial-gradient(ellipse 50% 50% at 50% 50%,rgba(40,120,255,.22),transparent 70%)}
+.floor{position:absolute;left:-1200px;right:-1200px;top:718px;height:900px;transform-origin:50% 0;
+  transform:perspective(420px) rotateX(62deg);
+  background:repeating-linear-gradient(90deg,rgba(34,228,255,.55) 0 2px,transparent 2px 120px),
+             repeating-linear-gradient(180deg,rgba(255,43,214,.55) 0 2px,transparent 2px 90px);
+  -webkit-mask:linear-gradient(180deg,rgba(0,0,0,.15),#000 70%)}
+.floorfade{position:absolute;left:0;right:0;top:718px;bottom:0;background:linear-gradient(180deg,rgba(4,3,12,.2),rgba(4,3,12,.75) 55%,rgba(4,3,12,.92))}
+.scan{background:repeating-linear-gradient(180deg,rgba(0,0,0,.18) 0 2px,transparent 2px 4px)}
+.vig{background:radial-gradient(ellipse 80% 75% at 50% 45%,transparent 55%,rgba(0,0,0,.75) 100%)}
+.frame{position:absolute;left:24px;right:24px;top:24px;bottom:24px;border:1px solid rgba(34,228,255,.16)}
+</style></head><body>
+<div class="l sky"></div><div class="l stars"></div><div class="cglow"></div>
+<div class="hglow"></div><div class="floor"></div><div class="floorfade"></div><div class="horizon"></div>
+<div class="l scan"></div><div class="l vig"></div><div class="frame"></div>
+</body></html>

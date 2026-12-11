@@ -109,7 +109,7 @@ def page_buzzers(p: Painter, state: dict):
     if not bs:
         p.text(12, 70, "No buzzers paired yet.", 18, WHITE)
         p.text(12, 100, "Open pairing on the host page,", 14, MUTED, bold=False)
-        p.text(12, 120, "then press each buzzer's dome.", 14, MUTED, bold=False)
+        p.text(12, 120, "then press each new buzzer.", 14, MUTED, bold=False)
         return
     radio_ok = bool((state.get("radio") or {}).get("connected"))
     per_col, top = (5, 42) if radio_ok else (4, 72)
@@ -158,7 +158,7 @@ def page_update(p: Painter, upd: dict):
         p.rect(12, 190, W - 24, 14, "#333333")
         p.rect(12, 190, round((W - 24) * max(0, min(100, upd["pct"])) / 100), 14, RED)
     if not failed:
-        p.text(12, H - 20, "Don't switch the box off.", 13, WARN, bold=False)
+        p.text(12, H - 20, "Don't switch the hub off.", 13, WARN, bold=False)
 
 
 def page_starting(p: Painter, info: dict, seconds: float):
@@ -167,11 +167,10 @@ def page_starting(p: Painter, info: dict, seconds: float):
         p.text(12, 70, "Starting…", 28, WHITE)
         p.text(12, 112, "The show appears on the TV soon.", 15, MUTED, bold=False)
     else:
-        p.text(12, 64, "The hub program", 22, BAD)
-        p.text(12, 92, "isn't running.", 22, BAD)
-        p.text(12, 130, "Switch the box off and on again.", 15, WHITE, bold=False)
-        p.text(12, 152, "If that doesn't help: use the spare", 15, MUTED, bold=False)
-        p.text(12, 172, "start card or a USB update stick.", 15, MUTED, bold=False)
+        p.text(12, 70, "The show didn't start.", 22, BAD)
+        p.text(12, 112, "Switch the hub off and on again.", 15, WHITE, bold=False)
+        p.text(12, 140, "If that doesn't help: use the spare", 15, MUTED, bold=False)
+        p.text(12, 160, "SD card or a USB update stick.", 15, MUTED, bold=False)
 
 
 def choose_page(state: dict | None, upd: dict | None, now: float, down_since: float | None) -> str:

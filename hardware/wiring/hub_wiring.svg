@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="640" viewBox="0 0 980 640" font-family="Segoe UI, Arial, sans-serif" font-size="14">
+  <rect width="980" height="640" fill="#fff"/>
+  <text x="20" y="30" font-size="20" font-weight="bold">Hub wiring (compact case)</text>
+  <text x="20" y="50" fill="#666">Screen: 8 Dupont female-female jumpers, matched by colour. Everything else plugs into the Pi's USB ports. No soldering.</text>
+
+  <!-- Pi header -->
+  <rect x="20" y="70" width="470" height="460" rx="10" fill="#2e7d32"/>
+  <text x="255" y="94" fill="#fff" text-anchor="middle" font-weight="bold">Raspberry Pi 3: 40-pin header (pins 1-26 shown)</text>
+  <text x="255" y="112" fill="#d6f5d6" text-anchor="middle" font-size="12">pin 1 has the square pad, at the SD-card end of the board</text>
+  <rect x="215" y="122" width="80" height="398" fill="#111" rx="4"/>
+  <g font-size="11" fill="#fff">
+    <text x="205" y="145" text-anchor="end">1  3V3</text><text x="305" y="145">2  5V</text>
+    <text x="205" y="175" text-anchor="end">3</text><text x="305" y="175">4  5V</text>
+    <text x="205" y="205" text-anchor="end">5</text><text x="305" y="205">6  GND</text>
+    <text x="205" y="235" text-anchor="end">7</text><text x="305" y="235">8</text>
+    <text x="205" y="265" text-anchor="end">9</text><text x="305" y="265">10</text>
+    <text x="205" y="295" text-anchor="end">11</text><text x="305" y="295">12  GPIO18</text>
+    <text x="205" y="325" text-anchor="end">13  GPIO27</text><text x="305" y="325">14</text>
+    <text x="205" y="355" text-anchor="end">15</text><text x="305" y="355">16</text>
+    <text x="205" y="385" text-anchor="end">17</text><text x="305" y="385">18</text>
+    <text x="205" y="415" text-anchor="end">19  GPIO10</text><text x="305" y="415">20</text>
+    <text x="205" y="445" text-anchor="end">21</text><text x="305" y="445">22  GPIO25</text>
+    <text x="205" y="475" text-anchor="end">23  GPIO11</text><text x="305" y="475">24  GPIO8</text>
+    <text x="205" y="505" text-anchor="end">25</text><text x="305" y="505">26</text>
+  </g>
+  <g stroke="#ddd">
+    <circle cx="235" cy="141" r="6" fill="#d62828"/><circle cx="275" cy="141" r="6" fill="#777"/>
+    <circle cx="235" cy="171" r="6" fill="#777"/><circle cx="275" cy="171" r="6" fill="#777"/>
+    <circle cx="235" cy="201" r="6" fill="#777"/><circle cx="275" cy="201" r="6" fill="#000"/>
+    <circle cx="235" cy="231" r="6" fill="#777"/><circle cx="275" cy="231" r="6" fill="#777"/>
+    <circle cx="235" cy="261" r="6" fill="#777"/><circle cx="275" cy="261" r="6" fill="#777"/>
+    <circle cx="235" cy="291" r="6" fill="#777"/><circle cx="275" cy="291" r="6" fill="#9c27b0"/>
+    <circle cx="235" cy="321" r="6" fill="#ff9800"/><circle cx="275" cy="321" r="6" fill="#777"/>
+    <circle cx="235" cy="351" r="6" fill="#777"/><circle cx="275" cy="351" r="6" fill="#777"/>
+    <circle cx="235" cy="381" r="6" fill="#777"/><circle cx="275" cy="381" r="6" fill="#777"/>
+    <circle cx="235" cy="411" r="6" fill="#2a7de1"/><circle cx="275" cy="411" r="6" fill="#777"/>
+    <circle cx="235" cy="441" r="6" fill="#777"/><circle cx="275" cy="441" r="6" fill="#4caf50"/>
+    <circle cx="235" cy="471" r="6" fill="#fdd835"/><circle cx="275" cy="471" r="6" fill="#00bcd4"/>
+    <circle cx="235" cy="501" r="6" fill="#777"/><circle cx="275" cy="501" r="6" fill="#777"/>
+  </g>
+  <!-- colour tags: which screen pin goes where -->
+  <g font-size="12" font-weight="bold">
+    <rect x="30" y="131" width="80" height="20" rx="4" fill="#d62828"/><text x="70" y="146" fill="#fff" text-anchor="middle">to VCC</text>
+    <rect x="30" y="311" width="80" height="20" rx="4" fill="#ff9800"/><text x="70" y="326" text-anchor="middle">to RST</text>
+    <rect x="30" y="401" width="80" height="20" rx="4" fill="#2a7de1"/><text x="70" y="416" fill="#fff" text-anchor="middle">to DIN</text>
+    <rect x="30" y="461" width="80" height="20" rx="4" fill="#fdd835"/><text x="70" y="476" text-anchor="middle">to CLK</text>
+    <rect x="400" y="191" width="80" height="20" rx="4" fill="#000"/><text x="440" y="206" fill="#fff" text-anchor="middle">to GND</text>
+    <rect x="400" y="281" width="80" height="20" rx="4" fill="#9c27b0"/><text x="440" y="296" fill="#fff" text-anchor="middle">to BL</text>
+    <rect x="400" y="431" width="80" height="20" rx="4" fill="#4caf50"/><text x="440" y="446" text-anchor="middle">to DC</text>
+    <rect x="400" y="461" width="80" height="20" rx="4" fill="#00bcd4"/><text x="440" y="476" text-anchor="middle">to CS</text>
+  </g>
+  <g stroke-width="2"><line x1="110" y1="141" x2="150" y2="141" stroke="#d62828"/><line x1="110" y1="321" x2="130" y2="321" stroke="#ff9800"/>
+    <line x1="110" y1="411" x2="130" y2="411" stroke="#2a7de1"/><line x1="110" y1="471" x2="130" y2="471" stroke="#fdd835"/>
+    <line x1="360" y1="201" x2="400" y2="201" stroke="#000"/><line x1="385" y1="291" x2="400" y2="291" stroke="#9c27b0"/>
+    <line x1="385" y1="441" x2="400" y2="441" stroke="#4caf50"/><line x1="370" y1="471" x2="400" y2="471" stroke="#00bcd4"/></g>
+
+  <!-- screen -->
+  <rect x="560" y="80" width="220" height="280" rx="6" fill="#263238"/>
+  <rect x="580" y="100" width="180" height="125" fill="#5c7cfa"/>
+  <text x="670" y="168" fill="#fff" text-anchor="middle" font-size="13">2" ST7789 screen (back)</text>
+  <g font-size="12" font-weight="bold">
+    <rect x="575" y="245" width="70" height="20" rx="4" fill="#d62828"/><text x="610" y="260" fill="#fff" text-anchor="middle">VCC</text>
+    <rect x="575" y="270" width="70" height="20" rx="4" fill="#000" stroke="#888"/><text x="610" y="285" fill="#fff" text-anchor="middle">GND</text>
+    <rect x="575" y="295" width="70" height="20" rx="4" fill="#2a7de1"/><text x="610" y="310" fill="#fff" text-anchor="middle">DIN</text>
+    <rect x="575" y="320" width="70" height="20" rx="4" fill="#fdd835"/><text x="610" y="335" text-anchor="middle">CLK</text>
+    <rect x="695" y="245" width="70" height="20" rx="4" fill="#00bcd4"/><text x="730" y="260" text-anchor="middle">CS</text>
+    <rect x="695" y="270" width="70" height="20" rx="4" fill="#4caf50"/><text x="730" y="285" text-anchor="middle">DC</text>
+    <rect x="695" y="295" width="70" height="20" rx="4" fill="#ff9800"/><text x="730" y="310" text-anchor="middle">RST</text>
+    <rect x="695" y="320" width="70" height="20" rx="4" fill="#9c27b0"/><text x="730" y="335" fill="#fff" text-anchor="middle">BL</text>
+  </g>
+  <text x="670" y="378" fill="#444" text-anchor="middle" font-size="12">Waveshare 2inch LCD, 8-wire plug. VCC to pin 1 (3V3), never 5V.</text>
+
+  <g font-size="13">
+    <text x="560" y="420" font-weight="bold">Screen pin = Pi pin (name)</text>
+    <text x="560" y="440">VCC = 1 (3V3)       GND = 6</text>
+    <text x="560" y="460">DIN = 19 (GPIO10, MOSI)   CLK = 23 (GPIO11, SCLK)</text>
+    <text x="560" y="480">CS = 24 (GPIO8, CE0)     DC = 22 (GPIO25)</text>
+    <text x="560" y="500">RST = 13 (GPIO27)      BL = 12 (GPIO18)</text>
+  </g>
+
+  <text x="20" y="565" font-weight="bold">USB and power:</text>
+  <text x="20" y="585" font-size="13">Pi inner USB pair: SSD (USB-SATA cable) + hub radio (ESP32 NodeMCU, micro-USB cable), each via a 90-degree adapter.</text>
+  <text x="20" y="605" font-size="13">Power: USB-C socket (5 A) - rocker switch (in the + wire) - micro-USB screw-terminal plug - the Pi's power socket.</text>
+  <text x="20" y="625" font-size="13">Outer USB pair + LAN: free, behind the side hatch.</text>
+</svg>

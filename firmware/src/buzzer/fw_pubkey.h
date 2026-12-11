@@ -1,11 +1,18 @@
 // Public key that buzzer firmware updates must be signed with (ECDSA P-256, 65-byte uncompressed point 04|X|Y).
 //
-// NOT SET YET: no real key pair has been made. Until it is, buzzers refuse every update with err "no_key".
-// When the key pair is made (a later job, with openssl), ONLY the public key goes here. The PRIVATE key never goes
-// into this repo or any project folder: the user keeps it outside the project (e.g. on a USB stick or in a password
-// manager), like every other secret. The tests use a clearly fake signature and never a real key.
+// This is the project's release key: the same key as code/hub/pi/keys/release-public.pem (one key for hub and
+// buzzer updates). PUBLIC data only. The PRIVATE key never goes into this repo or any project folder: the owner
+// keeps it outside the project, and the release workflow signs with it (code/.github/scripts/sigtool.py
+// sign-buzzer: base64 of the raw 64-byte r||s ECDSA signature over the file's sha256, PROTOCOL.md C2).
+// The PC tests never use this key; they use a clearly fake signature.
 #pragma once
 #include <stdint.h>
 
-static const bool GSB_FW_PUBKEY_SET = false;
-static const uint8_t GSB_FW_PUBKEY[65] = {0};
+static const bool GSB_FW_PUBKEY_SET = true;
+static const uint8_t GSB_FW_PUBKEY[65] = {
+  0x04, 0x01, 0xf8, 0x85, 0xd2, 0x2d, 0x66, 0x87, 0x7e, 0x3d, 0xe7, 0x04, 0xd5,
+  0x4d, 0xe5, 0x2f, 0x97, 0x15, 0x3d, 0x66, 0x79, 0xe1, 0x0e, 0xd0, 0xdf, 0x51,
+  0x8b, 0x07, 0x4f, 0x31, 0x28, 0xfe, 0x9b, 0x66, 0xb3, 0xbd, 0xce, 0x57, 0xc2,
+  0xf2, 0x71, 0xd6, 0xaf, 0xd1, 0xb4, 0xba, 0x9a, 0x55, 0xbf, 0x66, 0xfc, 0x59,
+  0x89, 0x7a, 0x4f, 0xbd, 0x9e, 0x80, 0x05, 0xd5, 0xdc, 0x69, 0x58, 0xc6, 0x9d
+};

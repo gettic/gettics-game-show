@@ -8,11 +8,19 @@ This project uses three licenses, depending on the kind of file:
    build guides.
 
 2. Hardware and guides: everything in hardware/ (OpenSCAD cases, renders,
-   wiring diagrams) and any build guides or docs/ folder (when added) is
+   wiring diagrams) and the build guides in docs/ are
    licensed under Creative Commons Attribution-NonCommercial-ShareAlike 4.0
    International (CC BY-NC-SA 4.0). See LICENSE-CC-BY-NC-SA-4.0
    (https://creativecommons.org/licenses/by-nc-sa/4.0/).
 
-3. Fonts: the bundled fonts in hub/web/themes/primetime/fonts/ (Barlow and
-   Oswald) keep their own license, the SIL Open Font License 1.1. The
-   license text (OFL.txt) is next to each font.
+3. Fonts: the bundled fonts keep their own license, the SIL Open Font
+   License 1.1. The license text (OFL.txt) is next to each font. They are in
+   hub/web/themes/<theme>/fonts/:
+   - primetime: Barlow, Oswald
+   - arcade: Orbitron, Saira
+   - studio: Inter, Saira
+   - christmas: Inter, Playfair Display
+   - brutalist: Archivo Black, Inter
+   - aurora: Inter, Saira
+   - blueprint: IBM Plex Mono, Saira
+   - deco: Limelight, Oswald, Playfair Display

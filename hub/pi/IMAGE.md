@@ -27,6 +27,7 @@ An SSD and a start card belong together: both come from the same build (same SSD
   - `gsb-kiosk`: `cage` + Chromium fullscreen on HDMI at 1080p, with `--autoplay-policy=no-user-gesture-required`.
   - `gsb-screen`: the 2" status screen.
   - `gsb-update-request.path` / `gsb-update-online`: the host page's update button.
+  - `gsb-power-request.path` / `gsb-power` (`files/power.sh`): the host page's "Switch off" and "Restart" buttons (the hub drops `/run/gsb/power-request` with one word; root runs `systemctl poweroff` or `reboot`).
   - `gsb-usb-update@`: starts when a USB stick is plugged in.
 - **The host password** is made by the hub on its first start (`config/host.json`). Both passwords are shown on the
   2" screen. No password is in the image or the repo.
