@@ -1,0 +1,21 @@
+[Unit]
+Description=Game show Wi-Fi hotspot (made again at every start; the system disk is read-only)
+After=NetworkManager.service gsb-firstboot.service
+Wants=NetworkManager.service
+RequiresMountsFor=/srv/gsb-data
+
+[Service]
+Type=oneshot
+Environment=PYTHONPATH=/opt/gsb/factory:/opt/gsb/factory/pi
+Environment=GSB_RUN_DIR=/run/gsb
+# Raspberry Pi OS keeps Wi-Fi blocked until a country is set (the image sets one); unblock to be sure
+ExecStartPre=-/usr/sbin/rfkill unblock wifi
+# NetworkManager may need a moment for wlan0 after power-on
+ExecStartPre=/bin/sh -c 'for i in $(seq 1 20); do nmcli -t -f DEVICE device | grep -qx wlan0 && exit 0; sleep 1; done; exit 0'
+ExecStart=/usr/bin/python3 -m gsb_pi.network hotspot
+RemainAfterExit=yes
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

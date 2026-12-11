@@ -1,0 +1,1 @@
+console=tty3 root=PARTUUID=@SSD_ID@-02 rootfstype=ext4 rootwait fsck.repair=yes overlayroot=tmpfs:recurse=0 quiet loglevel=3 logo.nologo vt.global_cursor_default=0 video=HDMI-A-1:1920x1080@60 cfg80211.ieee80211_regdom=@WIFI_COUNTRY@

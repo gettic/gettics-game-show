@@ -1,0 +1,3 @@
+# A USB stick (FAT/exFAT/NTFS partition) plugged in: look for a game show update on it.
+# The SSD is on USB too, but its parts are ext4 and labelled GSB*: the updater ignores those (and anything mounted).
+ACTION=="add", SUBSYSTEM=="block", ENV{DEVTYPE}=="partition", ENV{ID_BUS}=="usb", ENV{ID_FS_TYPE}=="vfat|exfat|ntfs", TAG+="systemd", ENV{SYSTEMD_WANTS}+="gsb-usb-update@%k.service"

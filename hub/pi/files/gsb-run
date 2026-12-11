@@ -1,0 +1,14 @@
+#!/bin/sh
+# Run a Python module from the version that is running now (app/state.json "current"), or the factory copy.
+# Used by the 2-inch screen; the launcher and the updater always run from the factory copy (see their units).
+set -eu
+DATA=/srv/gsb-data
+DIR=/opt/gsb/factory
+CUR=$(python3 -c 'import json,sys
+try: print(json.load(open(sys.argv[1])).get("current") or "")
+except Exception: print("")' "$DATA/app/state.json")
+if [ -n "$CUR" ] && [ -f "$DATA/app/releases/$CUR/VERSION" ] && [ -d "$DATA/app/releases/$CUR/pi/gsb_pi" ]; then
+  DIR="$DATA/app/releases/$CUR"
+fi
+export PYTHONPATH="$DIR:$DIR/pi"
+exec python3 -m "$@"

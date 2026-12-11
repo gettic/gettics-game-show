@@ -1,0 +1,6 @@
+﻿round;type;question;answer;A;B;C;D;correct;points;time;picture;sound;notes
+Round 1;buzz;Which planet in our solar system has the most moons?;Saturn;;;;;;;;;;Also accept: the ringed planet
+Round 1;choice;Which of these animals can sleep standing up?;;Horse;Cat;Rabbit;Dolphin;A;;20;;;
+Round 1;truefalse;A group of flamingos is called a flamboyance.;;;;;;true;;;;;
+Round 2;picture;Which city is this?;Paris;;;;;;;;paris.jpg;;Add the picture paris.jpg in the editor after the import
+Round 2;sound;Name this song!;Happy Birthday;;;;;;500;;;song.mp3;Add the sound song.mp3 in the editor after the import

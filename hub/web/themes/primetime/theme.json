@@ -1,0 +1,26 @@
+{
+  "name": "Big prime-time show",
+  "format": 1,
+  "about": "Dark stage, sharp spotlights, metallic gold and deep blue. Expensive effects (beams, haze, glow, grain) are baked into background.jpg (source: bake/background.html); the page only draws simple layers.",
+  "css": "theme.css",
+  "fonts": {"display": "Oswald", "text": "Barlow", "licenses": ["fonts/oswald/OFL.txt", "fonts/barlow/OFL.txt"]},
+  "colors": {
+    "gold_dark": "#6b4a12", "gold": "#b98a2e", "gold_light": "#f3d58b", "gold_highlight": "#fff6dc",
+    "navy": "#0a1a46", "ink": "#f4f1ea", "muted": "#8e9cc4"
+  },
+  "answers": {
+    "A": {"color": "#d9822b", "shape": "star"},
+    "B": {"color": "#1f9fbf", "shape": "hexagon"},
+    "C": {"color": "#b8326f", "shape": "heart"},
+    "D": {"color": "#3a9a57", "shape": "plus"}
+  },
+  "led_colors": {
+    "answers": {"A": "#FF8000", "B": "#00C8FF", "C": "#FF40A0", "D": "#20E040"},
+    "right": "#00FF00",
+    "wrong": "#FF0000"
+  },
+  "sounds": {
+    "buzz": "sounds/buzz.wav", "right": "sounds/right.wav", "wrong": "sounds/wrong.wav", "tick": "sounds/tick.wav",
+    "timeup": "sounds/timeup.wav", "reveal": "sounds/reveal.wav", "join": "sounds/join.wav"
+  }
+}

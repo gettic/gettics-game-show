@@ -1,0 +1,10 @@
+[Unit]
+Description=Game show update from a USB stick (%I)
+
+[Service]
+Type=oneshot
+Environment=PYTHONPATH=/opt/gsb/factory:/opt/gsb/factory/pi
+Environment=GSB_RUN_DIR=/run/gsb
+Environment=GSB_HUB_URL=http://127.0.0.1:80
+ExecStart=/usr/bin/python3 -m gsb_pi.updater usb %I
+TimeoutStartSec=30min

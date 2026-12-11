@@ -1,0 +1,16 @@
+[Unit]
+Description=Game show first start (data folders, hotspot name and password, grow the data part)
+ConditionPathExists=!/srv/gsb-data/config/.firstboot-done
+RequiresMountsFor=/srv/gsb-data
+Before=gsb-hub.service gsb-network.service gsb-screen.service
+
+[Service]
+Type=oneshot
+Environment=PYTHONPATH=/opt/gsb/factory:/opt/gsb/factory/pi
+ExecStart=/opt/gsb/factory/pi/files/grow-data.sh
+ExecStart=/usr/bin/python3 -m gsb_pi.network firstboot
+ExecStart=/usr/bin/touch /srv/gsb-data/config/.firstboot-done
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

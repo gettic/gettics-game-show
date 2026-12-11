@@ -1,0 +1,43 @@
+/* Host page only; the black-and-red base is in /common/hostside.css (shared with the quiz editor). */
+body { padding-bottom: 104px; }
+.q { font-weight: 700; font-size: 20px; line-height: 1.25; margin-top: 6px; }
+.answer { margin-top: 10px; font-weight: 800; font-size: 22px; color: var(--ok-lt); }
+.notes { margin-top: 4px; font-size: 15px; color: #e6e6e6; }
+.opts { margin-top: 8px; display: grid; gap: 4px; }
+.opt { display: flex; gap: 8px; align-items: center; font-size: 16px; padding: 6px 8px; border-radius: 8px; background: #1f1f1f; }
+.opt.right { background: #0f3d22; color: #fff; font-weight: 700; outline: 2px solid var(--ok-lt); }
+.opt .k { font-weight: 800; width: 18px; } .opt .n { margin-left: auto; font-weight: 800; }
+.qpic { margin-top: 8px; max-width: 100%; max-height: 140px; border-radius: 8px; }
+
+/* bottom bar */
+.bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: grid; grid-template-columns: 64px 64px 1fr; gap: 8px;
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: #000; border-top: 4px solid var(--red); }
+.bar .btn { min-height: 70px; }
+.bar .icon { font-size: 14px; padding: 0 2px; flex-direction: column; gap: 2px; }
+.bar .icon b { font-size: 22px; line-height: 1; }
+.bar [data-cmd="next"] { font-size: 21px; line-height: 1.1; padding: 0 10px; }
+
+/* who buzzed: the player's color as a thick bar, name in white on black */
+.buzz { border-radius: 12px; padding: 12px 16px 12px 12px; display: flex; align-items: center; gap: 12px; background: #141414; border: 3px solid var(--pc); }
+.buzz::before { content: ""; width: 14px; align-self: stretch; border-radius: 6px; background: var(--pc); }
+.buzz .nm { font-weight: 800; font-size: 38px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.buzz .t { font-weight: 800; font-size: 40px; color: #fff; min-width: 70px; text-align: right; font-variant-numeric: tabular-nums; }
+.waiting { text-align: center; font-weight: 800; font-size: 24px; color: #fff; padding: 16px 0; }
+.waiting small { display: block; font-weight: 400; font-size: 15px; color: var(--muted); margin-top: 4px; }
+.queue { font-size: 15px; color: var(--muted); } .queue b { color: #fff; } .queue .late { color: var(--warn); }
+.big-num { font-weight: 800; font-size: 40px; color: #fff; font-variant-numeric: tabular-nums; }
+.stat { display: flex; justify-content: space-around; text-align: center; }
+details summary { list-style: none; cursor: pointer; } details summary::-webkit-details-marker { display: none; }
+details summary h2::after { content: " \25BE"; font-size: 14px; }
+.quiz { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 10px; background: var(--card); border: 1px solid #2a2a2a; }
+.quiz .t { flex: 1; font-weight: 700; font-size: 18px; } .quiz .t small { display: block; font-weight: 400; color: var(--muted); font-size: 14px; }
+
+/* player rows and the score / name editor */
+.prow[data-act] { cursor: pointer; } .prow[data-act]:active { background: #262626; }
+.prow .nm small .badge { margin: 0 6px 0 0; }
+.pedit { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 10px; background: #141414; border: 3px solid var(--pc); }
+.pedit input { height: 56px; border-radius: 9px; border: 2px solid #fff; background: #000; padding: 0 12px; font-size: 22px; width: 100%; min-width: 0; }
+.pedit input:focus { border-color: var(--red); outline: none; }
+.pedit #edit-score { text-align: center; font-weight: 800; font-size: 24px; }
+/* AI quiz maker card (optional) */
+.keyrow { display: flex; align-items: center; gap: 10px; margin: 6px 0 12px; } .keyrow code { font-size: 19px; font-weight: 700; flex: 1; overflow-wrap: anywhere; }

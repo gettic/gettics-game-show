@@ -1,0 +1,194 @@
+"""Quiz file format: one folder per quiz with quiz.json + media/.
+
+quiz.json:
+{ "format": 1, "title": "...", "settings": {only values that differ from the defaults},
+  "rounds": [ { "title": "...", "questions": [ question, ... ] } ] }
+
+question:
+  common: id, type ("buzz" | "choice" | "truefalse"), text, picture, sound, notes (host only),
+          points (null = quiz setting), time (seconds, null = quiz setting)
+  buzz:      answer (text shown to the host, and on screen after the reveal)
+  choice:    options [2-4 texts, A..D], correct ("A".."D")
+  truefalse: correct (true/false)
+A picture / sound round is any question with picture and/or sound; its type decides how it is answered.
+Unknown fields are kept so newer files survive an older hub.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import tempfile
+
+from . import settings as settings_mod
+
+FORMAT = 1
+TYPES = ("buzz", "choice", "truefalse")
+LETTERS = ("A", "B", "C", "D")
+_ID_OK = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+
+
+class QuizError(Exception):
+    pass
+
+
+def _media_ok(path) -> bool:
+    if path is None:
+        return True
+    if not isinstance(path, str) or not path:
+        return False
+    norm = path.replace("\\", "/")
+    return (not norm.startswith("/") and ".." not in norm.split("/") and ":" not in norm)
+
+
+def normalize(data: dict) -> tuple[dict, list[str], list[str]]:
+    """Check a quiz dict. Returns (quiz, errors, warnings). Errors make the quiz unusable."""
+    errors: list[str] = []
+    warnings: list[str] = []
+    if not isinstance(data, dict):
+        return {}, ["quiz is not an object"], []
+    fmt = data.get("format", FORMAT)
+    if not isinstance(fmt, int) or fmt > FORMAT:
+        errors.append(f"quiz format {fmt!r} is newer than this hub understands ({FORMAT})")
+    quiz = dict(data)
+    quiz["format"] = FORMAT
+    quiz["title"] = str(data.get("title") or "Untitled quiz")
+    given = data.get("settings") or {}
+    if not isinstance(given, dict):
+        errors.append("settings must be an object")
+        given = {}
+    quiz["settings"] = given
+    rounds = data.get("rounds")
+    if not isinstance(rounds, list) or not rounds:
+        errors.append("quiz needs at least one round")
+        rounds = []
+    seen_ids = set()
+    out_rounds = []
+    for ri, rnd in enumerate(rounds):
+        where_r = f"round {ri + 1}"
+        if not isinstance(rnd, dict):
+            errors.append(f"{where_r}: not an object")
+            continue
+        r = dict(rnd)
+        r["title"] = str(rnd.get("title") or f"Round {ri + 1}")
+        qs = rnd.get("questions")
+        if not isinstance(qs, list) or not qs:
+            errors.append(f"{where_r}: needs at least one question")
+            qs = []
+        out_qs = []
+        for qi, q in enumerate(qs):
+            where = f"{where_r}, question {qi + 1}"
+            if not isinstance(q, dict):
+                errors.append(f"{where}: not an object")
+                continue
+            q = dict(q)
+            qid = q.get("id") or f"r{ri + 1}q{qi + 1}"
+            if not isinstance(qid, str) or not _ID_OK.match(qid) or qid in seen_ids:
+                errors.append(f"{where}: id {qid!r} is missing, invalid or used twice")
+            seen_ids.add(qid)
+            q["id"] = qid
+            t = q.get("type")
+            if t not in TYPES:
+                errors.append(f"{where}: type must be one of {', '.join(TYPES)}")
+            text = q.get("text")
+            if not (isinstance(text, str) and text.strip()) and not q.get("picture") and not q.get("sound"):
+                errors.append(f"{where}: needs text, a picture or a sound")
+            q["text"] = text if isinstance(text, str) else ""
+            for m in ("picture", "sound"):
+                q.setdefault(m, None)
+                if not _media_ok(q[m]):
+                    errors.append(f"{where}: {m} path {q[m]!r} must be a file inside the quiz folder")
+            for num in ("points", "time"):
+                v = q.get(num)
+                if v is not None and (isinstance(v, bool) or not isinstance(v, int) or v < 0):
+                    errors.append(f"{where}: {num} must be a whole number of 0 or more (or empty)")
+                q.setdefault(num, None)
+            q.setdefault("notes", "")
+            if t == "buzz":
+                q.setdefault("answer", "")
+            elif t == "choice":
+                opts = q.get("options")
+                if not isinstance(opts, list) or not 2 <= len(opts) <= 4 or \
+                        not all(isinstance(o, str) and o.strip() for o in opts):
+                    errors.append(f"{where}: options must be 2-4 non-empty texts")
+                    opts = opts if isinstance(opts, list) else []
+                c = q.get("correct")
+                if c not in LETTERS[:max(len(opts), 0)]:
+                    errors.append(f"{where}: correct must be one of {', '.join(LETTERS[:len(opts)]) or 'A-D'}")
+            elif t == "truefalse":
+                if not isinstance(q.get("correct"), bool):
+                    errors.append(f"{where}: correct must be true or false")
+            out_qs.append(q)
+        r["questions"] = out_qs
+        out_rounds.append(r)
+    quiz["rounds"] = out_rounds
+    _, w = settings_mod.resolve(given)
+    warnings.extend(w)
+    return quiz, errors, warnings
+
+
+def load(folder: str) -> dict:
+    """Load and check a quiz folder. Raises QuizError listing every problem."""
+    path = os.path.join(folder, "quiz.json")
+    try:
+        with open(path, "r", encoding="utf-8-sig") as f:
+            data = json.load(f)
+    except FileNotFoundError:
+        raise QuizError(f"no quiz.json in {folder}")
+    except (OSError, ValueError) as e:
+        raise QuizError(f"cannot read {path}: {e}")
+    quiz, errors, warnings = normalize(data)
+    if errors:
+        raise QuizError("; ".join(errors))
+    quiz["_id"] = os.path.basename(os.path.normpath(folder))
+    quiz["_folder"] = folder
+    quiz["_warnings"] = warnings
+    return quiz
+
+
+def save(folder: str, quiz: dict) -> None:
+    """Write quiz.json atomically (temp file + rename). Fields starting with '_' are not stored."""
+    os.makedirs(folder, exist_ok=True)
+    data = {k: v for k, v in quiz.items() if not k.startswith("_")}
+    data["format"] = FORMAT
+    data["settings"] = settings_mod.only_changed(settings_mod.resolve(data.get("settings"))[0])
+    atomic_write_json(os.path.join(folder, "quiz.json"), data)
+
+
+def atomic_write_json(path: str, data) -> None:
+    d = os.path.dirname(path) or "."
+    os.makedirs(d, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix=".tmp-", dir=d)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=1)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
+def list_quizzes(quiz_root: str) -> list[dict]:
+    out = []
+    if not os.path.isdir(quiz_root):
+        return out
+    for name in sorted(os.listdir(quiz_root)):
+        folder = os.path.join(quiz_root, name)
+        if not os.path.isfile(os.path.join(folder, "quiz.json")) or not _ID_OK.match(name):
+            continue
+        try:
+            q = load(folder)
+            out.append({"id": name, "title": q["title"], "ok": True,
+                        "questions": sum(len(r["questions"]) for r in q["rounds"])})
+        except QuizError as e:
+            out.append({"id": name, "title": name, "ok": False, "error": str(e)})
+    return out
+
+
+def valid_id(quiz_id) -> bool:
+    return isinstance(quiz_id, str) and bool(_ID_OK.match(quiz_id))

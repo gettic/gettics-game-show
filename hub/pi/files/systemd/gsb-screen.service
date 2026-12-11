@@ -1,0 +1,19 @@
+[Unit]
+Description=Game show 2-inch status screen (Wi-Fi, passwords, buzzer batteries)
+After=gsb-firstboot.service
+RequiresMountsFor=/srv/gsb-data
+
+[Service]
+User=gsb
+Group=gsb
+SupplementaryGroups=spi gpio
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=GSB_RUN_DIR=/run/gsb
+Environment=GSB_HUB_URL=http://127.0.0.1:80
+# runs from the current version (falls back to the factory copy), see gsb-run
+ExecStart=/opt/gsb/factory/pi/files/gsb-run gsb_pi.screen.main
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

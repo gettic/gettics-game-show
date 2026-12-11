@@ -1,0 +1,18 @@
+{
+ "format": 1,
+ "title": "True or false quickfire",
+ "description": "One fast round of true/false questions with short answer times. Good as a warm-up.",
+ "settings": {"truefalse_time_s": 7, "scoreboard_when": "after_round"},
+ "rounds": [
+  {
+   "title": "Quickfire",
+   "questions": [
+    {"id": "q1", "type": "truefalse", "text": "Octopuses have three hearts.", "correct": true},
+    {"id": "q2", "type": "truefalse", "text": "Lightning never strikes the same place twice.", "correct": false},
+    {"id": "q3", "type": "truefalse", "text": "Honey never goes bad.", "correct": true},
+    {"id": "q4", "type": "truefalse", "text": "Goldfish only remember things for three seconds.", "correct": false},
+    {"id": "q5", "type": "truefalse", "text": "The Eiffel Tower is taller in summer than in winter.", "correct": true}
+   ]
+  }
+ ]
+}

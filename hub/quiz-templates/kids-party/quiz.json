@@ -1,0 +1,24 @@
+{
+ "format": 1,
+ "title": "Kids' party quiz",
+ "description": "Easy questions, longer answer times, no minus points, fixed points for multiple choice.",
+ "settings": {"choice_time_s": 30, "truefalse_time_s": 15, "choice_points": "fixed", "answer_countdown_s": 10, "wrong_answer": "reopen_all"},
+ "rounds": [
+  {
+   "title": "Animals",
+   "questions": [
+    {"id": "q1", "type": "buzz", "text": "What sound does a cow make?", "answer": "Moo"},
+    {"id": "q2", "type": "choice", "text": "Which animal has a very long neck?", "options": ["Giraffe", "Pig", "Duck", "Mouse"], "correct": "A"},
+    {"id": "q3", "type": "truefalse", "text": "Penguins can fly.", "correct": false}
+   ]
+  },
+  {
+   "title": "Colours and shapes",
+   "questions": [
+    {"id": "q4", "type": "buzz", "text": "How many sides does a triangle have?", "answer": "Three"},
+    {"id": "q5", "type": "choice", "text": "What colour is a ripe banana?", "options": ["Blue", "Yellow", "Red"], "correct": "B"},
+    {"id": "q6", "type": "truefalse", "text": "The sky is green.", "correct": false}
+   ]
+  }
+ ]
+}

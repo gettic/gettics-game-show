@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Editor self-test</title></head>
+<body>
+<!-- Checks for sheet.js (spreadsheet import), zip.js and ai.js (the optional AI instruction). Run headless by tests/test_editor_js.py; the result is
+     written as JSON into #result. Open it in a browser from the hub (/editor/test.html) to see it yourself. -->
+<pre id="result">running</pre>
+<script src="sheet.js"></script>
+<script src="zip.js"></script>
+<script src="data.js"></script>
+<script src="ai.js"></script>
+<script>
+"use strict";
+(async () => {
+  const fails = [], passed = [];
+  const eq = (name, got, want) => {
+    const g = JSON.stringify(got), w = JSON.stringify(want);
+    if (g === w) passed.push(name); else fails.push(`${name}: got ${g}, want ${w}`);
+  };
+  const enc = s => new TextEncoder().encode(s).buffer;
+  try {
+    // --- parsing
+    let p = GSBSheet.parseCSV('﻿a,b,c\r\n1,"x, y","say ""hi""\nline 2"\n');
+    eq("quotes, commas, newlines", p.rows, [["﻿a", "b", "c"], ["1", "x, y", 'say "hi"\nline 2']]);
+    eq("semicolon detected", GSBSheet.guessDelimiter("round;type;question\n1;2;3"), ";");
+    eq("comma detected", GSBSheet.guessDelimiter('question,"a;b",c'), ",");
+    eq("tab detected", GSBSheet.guessDelimiter("question\ttype\tanswer"), "\t");
+    eq("utf-8 with BOM", GSBSheet.decode(enc("﻿Æble;ø")), "Æble;ø");
+    eq("windows-1252 fallback", GSBSheet.decode(new Uint8Array([0xC6, 0x62, 0x6C, 0x65, 0x3B, 0xF8]).buffer), "Æble;ø");
+
+    // --- the template file itself imports cleanly
+    if (location.protocol !== "file:") {
+      const t = GSBSheet.fromBytes(await (await fetch("files/quiz-template.csv")).arrayBuffer());
+      eq("template: count", [t.count, t.problems.length, t.delimiter], [5, 0, ";"]);
+      const qs = t.rounds.flatMap(r => r.questions);
+      eq("template: rounds", t.rounds.map(r => [r.title, r.questions.length]), [["Round 1", 3], ["Round 2", 2]]);
+      eq("template: types", qs.map(q => q.type + (q.kind ? "/" + q.kind : "")), ["buzz", "choice", "truefalse", "buzz/media", "buzz/media"]);
+      eq("template: choice", [qs[1].options, qs[1].correct, qs[1].time], [["Horse", "Cat", "Rabbit", "Dolphin"], "A", 20]);
+      eq("template: truefalse", qs[2].correct, true);
+      eq("template: media", [qs[3].picture, qs[4].sound, qs[4].points], ["media/paris.jpg", "media/song.mp3", 500]);
+    }
+
+    // --- problems are listed per row and those rows left out
+    const bad = [
+      "Question;Type;A;B;C;D;Correct;Points;Round",
+      "Fine one;buzz;;;;;;;R1",
+      "Odd type;quiz show;;;;;;;R1",
+      "No right letter;choice;x;y;;;E;;R1",
+      "Gap;choice;x;;z;;A;;R1",
+      "Maybe;truefalse;;;;;maybe;;R1",
+      "Bad points;buzz;;;;;;ten;R1",
+      ";buzz;;;;;;;R1",
+      "",
+      "Right as text;choice;Cat;Horse;;;horse;;",
+      "Danish yes;;;;;;ja;;R2",
+      "Guess choice;;red;blue;;;B;;R2",
+    ].join("\r\n");
+    const r = GSBSheet.fromBytes(enc(bad));
+    eq("problems: rows", r.problems.map(x => x.row), [3, 4, 5, 6, 7, 8]);
+    eq("problems: counts", [r.count, r.skipped], [4, 6]);
+    eq("blank round continues", r.rounds.map(x => [x.title, x.questions.length]), [["R1", 2], ["R2", 2]]);
+    const q = r.rounds.flatMap(x => x.questions);
+    eq("right answer as text", q[1].correct, "B");
+    eq("type guessed", [q[2].type, q[2].correct, q[3].type, q[3].correct], ["truefalse", true, "choice", "B"]);
+    eq("ids unique", new Set(q.map(x => x.id)).size, q.length);
+    eq("no header", GSBSheet.fromBytes(enc("1;2;3\n4;5;6")).problems[0].row, 1);
+    eq("empty file", GSBSheet.fromBytes(enc("")).count, 0);
+
+    // --- zip: own writer -> reader, and a deflate zip made by Python
+    const files = [{ name: "quiz.json", data: new TextEncoder().encode('{"title":"Æ"}') }, { name: "media/a.wav", data: new Uint8Array([1, 2, 3, 250]) }];
+    const blob = GSBZip.write(files);
+    const back = await GSBZip.read(await blob.arrayBuffer(), () => true);
+    eq("zip round trip", [Object.keys(back), Array.from(back["media/a.wav"]), new TextDecoder().decode(back["quiz.json"])],
+      [["quiz.json", "media/a.wav"], [1, 2, 3, 250], '{"title":"Æ"}']);
+    eq("crc32", GSBZip.crc32(new TextEncoder().encode("123456789")).toString(16), "cbf43926");
+    const py = Uint8Array.from(atob("UEsDBBQAAAAIAM8ki12Mx0uKHAAAABoAAAARAAAATXkgcXVpei9xdWl6Lmpzb26rVirJLMlJVbJSUIrKLChITVE4vOzwjsNLlWoBUEsDBBQAAAAIAM8ki11FKUMmDQAAAIQDAAATAAAATXkgcXVpei9tZWRpYS94Lm1wM0tMSk4cRaNoFA0cAgBQSwMEFAAAAAgAzySLXYMW3IwDAAAAAQAAABAAAABNeSBxdWl6L2V2aWwuZXhlqwAAUEsBAhQAFAAAAAgAzySLXYzHS4ocAAAAGgAAABEAAAAAAAAAAAAAAIABAAAAAE15IHF1aXovcXVpei5qc29uUEsBAhQAFAAAAAgAzySLXUUpQyYNAAAAhAMAABMAAAAAAAAAAAAAAIABSwAAAE15IHF1aXovbWVkaWEveC5tcDNQSwECFAAUAAAACADPJItdgxbcjAMAAAABAAAAEAAAAAAAAAAAAAAAgAGJAAAATXkgcXVpei9ldmlsLmV4ZVBLBQYAAAAAAwADAL4AAAC6AAAAAAA="), c => c.charCodeAt(0));
+    const keep = n => n.endsWith("quiz.json") || /\/media\/[^/]+\.mp3$/.test(n);
+    const got = await GSBZip.read(py.buffer, keep);
+    eq("python zip", [Object.keys(got), JSON.parse(new TextDecoder().decode(got["My quiz/quiz.json"])).title, got["My quiz/media/x.mp3"].length],
+      [["My quiz/quiz.json", "My quiz/media/x.mp3"], "Zipped æøå", 900]);
+    let refused = "";
+    try { await GSBZip.read(py.buffer, keep, 100); } catch (e) { refused = e.message; }
+    eq("size limit while unpacking", /too large/.test(refused), true);
+    refused = "";
+    try { await GSBZip.read(enc("not a zip at all, just text that is long enough"), keep); } catch (e) { refused = e.message; }
+    eq("not a zip", refused, "this is not a .zip file");
+
+    // --- "Make it with AI": a pasted chat answer, the instruction, the fix-up message
+    const pasted = "Sure! Here is your quiz:\n\n```csv\nround,type,question,answer,A,B,C,D,correct,points,time,picture,sound,notes\n" +
+      "Warm-up,buzz,\"Which plumber, in red, came first?\",Mario,,,,,,,,,,Jumpman\n" +
+      "Warm-up,choice,Which came first?,,Atari 2600,NES,,,A,,,,,Media idea: a photo of the consoles\n" +
+      "Warm-up,choice,Broken one,,Only,,,,C,,,,,\n```\n\nHave fun with the quiz!";
+    const clean = GSBSheet.cleanPaste(pasted);
+    eq("paste: chat text and fences gone", [clean.split("\n")[0].slice(0, 15), clean.split("\n").length], ["round,type,ques", 4]);
+    const pr = GSBSheet.fromText(clean, "s");
+    eq("paste: checked like a spreadsheet", [pr.count, pr.skipped, [...new Set(pr.problems.map(x => x.row))]], [2, 1, [4]]);
+    eq("paste: comma inside quotes", pr.rounds[0].questions[0].text, "Which plumber, in red, came first?");
+    eq("paste: plain table untouched", GSBSheet.cleanPaste("question;answer\nA?;B"), "question;answer\nA?;B");
+    if (window.GSBAI && window.GSB_EDITOR_DATA) {
+      const D = window.GSB_EDITOR_DATA;
+      const pt = GSBAI.buildPrompt({ topic: "Space", count: 12, rounds: 3, types: ["choice"], level: "kids", language: "Danish" }, D);
+      eq("prompt: header row", pt.split("\n")[2], D.columns.join(","));
+      eq("prompt: settings", [/Topic: Space/.test(pt), /exactly 12 in total, in 3 rounds/.test(pt), /Language.*Danish/.test(pt),
+        /children aged 10 to 13/.test(pt), /Kinds of questions: choice only/.test(pt)], [true, true, true, true, true]);
+      eq("prompt: only chosen example rows", [/,choice,/.test(pt), /,truefalse,/.test(pt)], [true, false]);
+      eq("prompt: names no AI product", /chatgpt|claude|gemini|copilot|openai|anthropic/i.test(pt), false);
+      const ex = GSBSheet.fromText(pt.split("Example rows (the style, not the topic):\n")[1], "s");
+      eq("prompt: its own example rows import cleanly", [ex.count, ex.problems.length], [1, 0]);
+      const fx = GSBAI.fixMessage([{ row: 4, msg: '"correct" must be one of A' }]);
+      eq("fix-up message", /Row 4: "correct" must be one of A/.test(fx) && /whole corrected table/.test(fx), true);
+    } else fails.push("ai.js / data.js not loaded");
+  } catch (e) {
+    fails.push("crashed: " + e.message);
+  }
+  document.getElementById("result").textContent = JSON.stringify({ passed: passed.length, fails });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+{
+ "repo": "",
+ "note": "The GitHub project (owner/name) whose releases the box updates from. Filled in by the image/release workflow; empty = online update switched off (USB stick updates still work)."
+}

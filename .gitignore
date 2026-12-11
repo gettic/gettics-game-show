@@ -1,6 +1,7 @@
 # Build output and caches
 .pio/
 build/
+!hub/pi/build/
 dist/
 node_modules/
 __pycache__/

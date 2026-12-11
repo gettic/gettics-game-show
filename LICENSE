@@ -1,0 +1,18 @@
+﻿Copyright (c) 2026 gettic
+
+This project uses three licenses, depending on the kind of file:
+
+1. Code: everything in firmware/ and hub/ is licensed under the MIT
+   License (see LICENSE-MIT). This includes the .md files inside
+   firmware/ and hub/ (such as protocol and pin notes), unless they are
+   build guides.
+
+2. Hardware and guides: everything in hardware/ (OpenSCAD cases, renders,
+   wiring diagrams) and any build guides or docs/ folder (when added) is
+   licensed under Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+   International (CC BY-NC-SA 4.0). See LICENSE-CC-BY-NC-SA-4.0
+   (https://creativecommons.org/licenses/by-nc-sa/4.0/).
+
+3. Fonts: the bundled fonts in hub/web/themes/primetime/fonts/ (Barlow and
+   Oswald) keep their own license, the SIL Open Font License 1.1. The
+   license text (OFL.txt) is next to each font.

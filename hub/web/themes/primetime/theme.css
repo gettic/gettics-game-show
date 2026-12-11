@@ -1,0 +1,91 @@
+/* Theme "Big prime-time show". Only looks: colors, fonts, plates, background.
+   Layout lives in /show/show.css. Pi 3: no blur / backdrop-filter / animated shadows here;
+   the beams, haze, glow and grain are baked into background.jpg. */
+@font-face { font-family: "Oswald"; src: url(fonts/oswald/Oswald-VF.ttf); font-weight: 200 700; }
+@font-face { font-family: "Barlow"; src: url(fonts/barlow/Barlow-Medium.ttf); font-weight: 500; }
+@font-face { font-family: "Barlow"; src: url(fonts/barlow/Barlow-SemiBold.ttf); font-weight: 600; }
+
+.stage {
+  --font-display: "Oswald", "DejaVu Sans Condensed", sans-serif;
+  --font-text: "Barlow", "DejaVu Sans", sans-serif;
+  --ink: #f4f1ea; --muted: #8e9cc4;
+  --gold-dk: #6b4a12; --gold: #b98a2e; --gold-lt: #f3d58b; --gold-hi: #fff6dc;
+  --ok: #46d488; --bad: #e04a52; --warn: #ffb020;
+  --A: #d9822b; --B: #1f9fbf; --C: #b8326f; --D: #3a9a57;
+  --A-dk: #5a3410; --B-dk: #0b3f4f; --C-dk: #4a1430; --D-dk: #173f23;
+  background: #02040c url(background.jpg) 0 0 / 1920px 1080px no-repeat;
+  color: var(--ink);
+  font-family: var(--font-text);
+}
+
+/* metallic text and rules */
+.metal { background: linear-gradient(180deg, var(--gold-hi) 0%, var(--gold-lt) 30%, var(--gold) 52%, var(--gold-dk) 56%, var(--gold) 70%, var(--gold-lt) 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; }
+.silver { background: linear-gradient(180deg, #fff 0%, #fff 40%, #d9dbe4 55%, #f7f7fb 75%, #c7cad6 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; }
+.rule { background: linear-gradient(90deg, transparent, var(--gold) 15%, var(--gold-hi) 50%, var(--gold) 85%, transparent); }
+
+/* cut-corner plate with a metallic edge: outer = edge, inner = glass */
+.plate { padding: 3px; background: linear-gradient(180deg, var(--gold-hi), var(--gold) 40%, var(--gold-dk) 60%, var(--gold-lt));
+  clip-path: polygon(28px 0, calc(100% - 28px) 0, 100% 28px, 100% calc(100% - 28px), calc(100% - 28px) 100%, 28px 100%, 0 calc(100% - 28px), 0 28px); }
+.plate > .in { background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,0) 45%),
+    linear-gradient(180deg, rgba(26,52,130,.96) 0%, rgba(9,22,62,.97) 48%, rgba(4,10,32,.98) 100%);
+  clip-path: polygon(26px 0, calc(100% - 26px) 0, 100% 26px, 100% calc(100% - 26px), calc(100% - 26px) 100%, 26px 100%, 0 calc(100% - 26px), 0 26px);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.18); }
+
+/* player chips */
+.chip { background: linear-gradient(180deg, rgba(20,34,78,.92), rgba(5,10,28,.95)); border: 1px solid rgba(243,213,139,.28);
+  color: #dfe4f5; font-family: var(--font-display); font-weight: 500; letter-spacing: 2px; text-transform: uppercase;
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); }
+.chip.on { border-color: var(--gold-lt); color: #fff; }
+.chip .tick, .chip .pts { color: var(--gold-lt); }
+.chip .pts.neg { color: var(--bad); }
+.chip.lost { border: 1px dashed var(--warn); color: var(--warn); }
+
+/* answer plates (A-D, true/false) */
+.ans { background: linear-gradient(180deg, rgba(255,255,255,.55), var(--c) 35%, rgba(0,0,0,.6)); }
+.ans .in { background: linear-gradient(180deg, rgba(255,255,255,.10) 0%, rgba(255,255,255,0) 46%),
+    linear-gradient(90deg, var(--c) 0%, var(--cdk) 45%, rgba(6,12,34,.96) 90%); }
+.ans.a { --c: var(--A); --cdk: var(--A-dk); } .ans.b { --c: var(--B); --cdk: var(--B-dk); }
+.ans.c { --c: var(--C); --cdk: var(--C-dk); } .ans.d { --c: var(--D); --cdk: var(--D-dk); }
+.ans .key { color: rgba(255,255,255,.8); font-family: var(--font-display); }
+.ans.right { background: linear-gradient(180deg, #fff, var(--gold-lt) 35%, var(--gold-dk)); }
+.ans.right .mark { color: var(--gold-lt); }
+.ans.dim { background: rgba(143,156,196,.25); }
+.ans.dim .in { background: linear-gradient(90deg, var(--cdk) 0%, rgba(6,12,34,.97) 55%); }
+.ans.dim .key, .ans.dim .shape, .ans.dim .t { opacity: .4; }
+.ans.dim .count { color: rgba(255,255,255,.65); }
+.shape-fill-top { stop-color: #ffffff; } .shape-fill-mid { stop-color: #e9edf5; } .shape-fill-low { stop-color: #b9c0cf; }
+
+/* timer ring */
+.ring-bg { stroke: rgba(255,255,255,.08); } .ring-fg { stroke: var(--gold-lt); } .ring-face { fill: rgba(4,10,32,.88); stroke: rgba(243,213,139,.25); }
+.ring.low .ring-fg { stroke: #ff7a5c; }
+
+/* buzzed band */
+.band { background: linear-gradient(90deg, transparent 0%, var(--pc-a) 18%, var(--pc-a) 60%, transparent 100%); }
+.band::before, .band::after { background: linear-gradient(90deg, transparent, var(--pc) 20%, #fff 45%, var(--pc) 70%, transparent); }
+.playerlight { background: radial-gradient(ellipse 45% 38% at 30% 52%, var(--pc-a), transparent 70%); }
+
+/* pills, banners */
+.pill { color: var(--gold-lt); }
+.open-pill { color: #2a1a00; background: linear-gradient(180deg, var(--gold-hi), var(--gold-lt) 45%, var(--gold) 55%, var(--gold-lt));
+  clip-path: polygon(18px 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 18px 100%, 0 50%); }
+.banner-lost { background: linear-gradient(180deg, #5a1010, #2a0608); border-top: 2px solid #ff6b6b; border-bottom: 2px solid #ff6b6b; color: #ffe2e2; }
+.paused-veil { background: rgba(2,4,12,.72); }
+
+/* scoreboard rows */
+.row { background: linear-gradient(180deg, rgba(20,34,78,.9), rgba(5,10,28,.95)); border: 1px solid rgba(243,213,139,.22);
+  clip-path: polygon(16px 0, 100% 0, calc(100% - 16px) 100%, 0 100%); }
+.row.r1 { background: linear-gradient(90deg, rgba(185,138,46,.55), rgba(5,10,28,.95) 70%); border-color: var(--gold-lt); }
+.row .rank { background: #142458; color: #cfd8ff; }
+.row.r1 .rank { background: linear-gradient(180deg, var(--gold-hi), var(--gold) 60%); color: #3a2600; }
+.row.r2 .rank { background: linear-gradient(180deg, #f4f6ff, #9aa4c4); color: #222; }
+.row.r3 .rank { background: linear-gradient(180deg, #ffc58a, #a8642a); color: #2a1300; }
+.row .score { color: var(--gold-lt); } .row .gain { color: var(--ok); } .row .gain.neg { color: var(--bad); }
+
+/* lobby slots */
+.slot { background: linear-gradient(180deg, rgba(20,34,78,.85), rgba(5,10,28,.92)); border: 1px solid rgba(243,213,139,.3);
+  clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%, 0 14px); }
+.slot.empty { background: rgba(5,10,28,.45); border: 1px dashed rgba(143,156,196,.35); color: #5d6b98; }
+.slot .num { color: var(--muted); }
+.slot .new { color: var(--gold-lt); }

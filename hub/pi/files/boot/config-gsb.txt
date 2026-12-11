@@ -1,0 +1,11 @@
+# --- Gettic's Game Show (added to the end of config.txt on the start card) ---
+# 2" status screen on SPI0
+dtparam=spi=on
+# sound over HDMI
+dtparam=audio=on
+dtoverlay=vc4-kms-v3d
+max_framebuffers=2
+disable_overscan=1
+disable_splash=1
+# the read-only system (overlayroot) needs the initramfs
+auto_initramfs=1
