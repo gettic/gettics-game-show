@@ -1,5 +1,8 @@
 # Gettic's Game Show
 
+> [!NOTE]
+> **AI disclaimer:** This project, including its code, firmware, case designs and documentation, was made with the help of AI. It has been tested on a PC, but it may still contain mistakes.
+
 Wireless game show buzzers for a LAN party stage: 10 battery-powered handheld buzzers with a big light-up
 button and four A-D keys, a hub built on a Raspberry Pi 3 that runs the show on the big screen, a host page for
 your phone, and a quiz editor.
