@@ -1,0 +1,49 @@
+# DRAFT for code/.github/workflows/sign-test.yml (build-signing agent). Tests the signing lock, publishes nothing.
+#
+# Push a tag like v0.0.0-signtest.1  -> "env-sign" must PASS (key from environment "release", signs a dummy file).
+# Manual run on main                 -> "env-sign" must FAIL with "not allowed to deploy to release" (the tag rule works).
+# "repo-secret" (no environment) only reports whether a repo-level GSB_SIGNING_KEY still exists.
+name: sign-test
+
+on:
+  push:
+    tags: ["v*-signtest*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  env-sign:
+    environment: release          # deliberately no "if": the environment's tag rule is what is tested here
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false }
+      - name: Sign and verify a dummy file with the environment's key
+        env:
+          GSB_SIGNING_KEY: ${{ secrets.GSB_SIGNING_KEY }}
+        run: |
+          set -eu
+          umask 077
+          K="$RUNNER_TEMP/gsb-key.pem"
+          trap 'rm -f "$K"' EXIT
+          [ -n "$GSB_SIGNING_KEY" ] || { echo "no GSB_SIGNING_KEY in environment release"; exit 1; }
+          printf '%s\n' "$GSB_SIGNING_KEY" > "$K"
+          openssl ec -in "$K" -pubout 2>/dev/null | diff -q - hub/pi/keys/release-public.pem \
+            || { echo "key does not match hub/pi/keys/release-public.pem"; exit 1; }
+          echo "sign-test $GITHUB_RUN_ID" > dummy.txt
+          openssl dgst -sha256 -sign "$K" -out dummy.sig dummy.txt
+          openssl dgst -sha256 -verify hub/pi/keys/release-public.pem -signature dummy.sig dummy.txt
+          python3 .github/scripts/sigtool.py sign-buzzer "$K" hub/pi/keys/release-public.pem dummy.txt dummy.raw.sig
+          echo "signing with environment release works on $GITHUB_REF_NAME" >> "$GITHUB_STEP_SUMMARY"
+
+  repo-secret:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Is a repo-level GSB_SIGNING_KEY still visible without the environment?
+        env:
+          S: ${{ secrets.GSB_SIGNING_KEY }}
+        run: |
+          if [ -n "$S" ]; then m="repo-level secret STILL EXISTS (any job could read it)"; else m="repo-level secret gone (good)"; fi
+          echo "$m"; echo "$m" >> "$GITHUB_STEP_SUMMARY"

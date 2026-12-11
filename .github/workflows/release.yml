@@ -5,14 +5,16 @@
 # Manual run      -> tests + unsigned build as workflow artifacts only (no signing, no release).
 #                    Tick "build_image" to also try the Pi image build.
 #
-# The signing key (secret GSB_SIGNING_KEY, ECDSA P-256) is only used on tag builds, never printed,
-# and deleted from the runner after use. Its public half is hub/pi/keys/release-public.pem and
-# firmware/src/buzzer/fw_pubkey.h; the build stops if they don't match the secret.
+# The signing key (secret GSB_SIGNING_KEY, ECDSA P-256) lives in the GitHub environment "release",
+# which only v* tags may use. Only the "sign" job uses it, only on a tag PUSH (never a manual run,
+# not even one started on a tag), never printed, deleted from the runner after use. That job runs
+# no build tools: only openssl and .github/scripts/sigtool.py. The public half is
+# hub/pi/keys/release-public.pem and firmware/src/buzzer/fw_pubkey.h; signing stops if they don't match.
 name: release
 
 on:
   push:
-    tags: ["v*.*.*"]
+    tags: ["v*.*.*", "!v*-signtest*"]     # signtest tags only run sign-test.yml
   workflow_dispatch:
     inputs:
       build_image:
@@ -33,7 +35,7 @@ env:
   RASPIOS_URL: "https://downloads.raspberrypi.com/raspios_lite_arm64/images/raspios_lite_arm64-2026-12-10/2026-12-10-raspios-trixie-arm64-lite.img.xz"
   RASPIOS_SHA256: "0e3fef94294c589a1ef202f07f57edccaed405609b3e14b30527fa426aea62fb"
   WIFI_COUNTRY: "DK"
-  IS_TAG: ${{ startsWith(github.ref, 'refs/tags/v') }}
+  IS_TAG: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}
 
 jobs:
   check:
@@ -163,35 +165,53 @@ jobs:
           kill "$PID" || true
           wait "$PID" || true
           [ "$ok" = 1 ] || { echo "hub did not answer /api/health"; exit 1; }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { name: hub, path: out/, retention-days: 5, if-no-files-found: error }
+
+  sign:
+    # The only job that can read the key. Two locks: this "if" (tag PUSH only, so a manual run is
+    # skipped even on a tag) and the environment's rule (only v* tags may deploy to "release").
+    needs: [check, firmware, hub]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    environment: release
+    runs-on: ubuntu-24.04
+    env:
+      V: ${{ needs.check.outputs.v }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with: { name: firmware, path: fw }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with: { name: hub, path: hub-out }
       - name: Signing key must match the public keys in the repo
-        if: env.IS_TAG == 'true'
         env:
           GSB_SIGNING_KEY: ${{ secrets.GSB_SIGNING_KEY }}
         run: |
           set -eu
           umask 077
-          [ -n "$GSB_SIGNING_KEY" ] || { echo "secret GSB_SIGNING_KEY is missing"; exit 1; }
+          [ -n "$GSB_SIGNING_KEY" ] || { echo "secret GSB_SIGNING_KEY is missing in environment release"; exit 1; }
           printf '%s\n' "$GSB_SIGNING_KEY" > "$RUNNER_TEMP/gsb-key.pem"
-          python .github/scripts/sigtool.py check-keys "$RUNNER_TEMP/gsb-key.pem" \
+          python3 .github/scripts/sigtool.py check-keys "$RUNNER_TEMP/gsb-key.pem" \
             hub/pi/keys/release-public.pem firmware/src/buzzer/fw_pubkey.h
       - name: Sign (hub update .sig = DER; buzzer .sig = base64 raw r||s, PROTOCOL.md C2)
-        if: env.IS_TAG == 'true'
         run: |
           set -eu
           K="$RUNNER_TEMP/gsb-key.pem"
           P=hub/pi/keys/release-public.pem
-          openssl dgst -sha256 -sign "$K" -out "out/gsb-hub-$V.tar.gz.sig" "out/gsb-hub-$V.tar.gz"
-          openssl dgst -sha256 -verify "$P" -signature "out/gsb-hub-$V.tar.gz.sig" "out/gsb-hub-$V.tar.gz"
-          python .github/scripts/sigtool.py sign-buzzer "$K" "$P" "fw/buzzer-$V.bin" "out/buzzer-$V.bin.sig"
+          mkdir -p sig
+          openssl dgst -sha256 -sign "$K" -out "sig/gsb-hub-$V.tar.gz.sig" "hub-out/gsb-hub-$V.tar.gz"
+          openssl dgst -sha256 -verify "$P" -signature "sig/gsb-hub-$V.tar.gz.sig" "hub-out/gsb-hub-$V.tar.gz"
+          python3 .github/scripts/sigtool.py sign-buzzer "$K" "$P" "fw/buzzer-$V.bin" "sig/buzzer-$V.bin.sig"
       - name: Remove the key from the runner
         if: always()
         run: rm -f "$RUNNER_TEMP/gsb-key.pem"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with: { name: hub, path: out/, retention-days: 5, if-no-files-found: error }
+        with: { name: signatures, path: sig/, retention-days: 5, if-no-files-found: error }
 
   image:
     needs: [check, hub]
-    if: startsWith(github.ref, 'refs/tags/v') || inputs.build_image
+    if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || inputs.build_image
     runs-on: ubuntu-24.04-arm          # arm64: the image's chroot runs natively
     timeout-minutes: 150
     env:
@@ -214,8 +234,8 @@ jobs:
         with: { name: image, path: img/, retention-days: 3, compression-level: 0, if-no-files-found: error }
 
   release:
-    needs: [check, firmware, cases, hub, image]
-    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [check, firmware, cases, hub, sign, image]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     permissions:
       contents: write
