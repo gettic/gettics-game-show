@@ -44,20 +44,18 @@
   // agree; key null = a random place (the editor's "Make ranges" button). Keep it exactly like numranges.py make().
   // the sums are done in whole units of the answer's last decimal, so no rounding error can leave the answer in a gap
   function makeRanges(answer, count, key) {
-    const dec = Math.min(decimals(answer), MAX_DECIMALS), unit = Math.pow(10, -dec), x = Math.max(unit, Math.abs(answer) / 5);
-    const k = Math.floor(Math.log10(x));
-    let step = Math.pow(10, k);
-    // a 2.5 step only when it is a whole number of units (else the ranges get gaps or overlap); same as numranges.py
-    for (const m of [1, 2, 2.5, 5, 10]) {
-      const v = m * Math.pow(10, k);
-      if (v <= x * (1 + 1e-9) && Math.abs(v / unit - Math.round(v / unit)) < 1e-9) step = v;
+    const dec = Math.min(decimals(answer), MAX_DECIMALS), scale = Math.pow(10, dec);
+    const u = Math.floor(answer * scale + 0.5), au = Math.floor(Math.abs(answer) * scale + 0.5);
+    // the step in whole units: the largest of 1, 2, 2.5, 5 x 10^k units that is at most a fifth of the answer (at least
+    // 1 unit; 2.5 x 10^k only when whole). Whole numbers only, no negative powers of ten (Math.pow(10, -4) is off by
+    // one bit in some Node versions, which once picked another step than the hub). Same as numranges.py _step_units.
+    let s = 1;
+    for (let p = 1; 5 * p <= au; p *= 10) {
+      for (const c of [p, 2 * p, p >= 10 ? 5 * p / 2 : 0, 5 * p]) if (c && 5 * c <= au) s = c;
     }
-    step = Math.max(unit, step);
-    if (dec === 0 && step < 1) step = 1;
     let pos = 0;
     if (key == null) pos = Math.floor(Math.random() * count);
-    else { let s = 0; [...String(key)].forEach((c, i) => { s += c.charCodeAt(0) * (i + 1); }); pos = s % count; }
-    const scale = Math.pow(10, dec), s = Math.max(1, Math.floor(step * scale + 0.5)), u = Math.floor(answer * scale + 0.5);
+    else { let h = 0; [...String(key)].forEach((c, i) => { h += c.charCodeAt(0) * (i + 1); }); pos = h % count; }
     const start = Math.floor(u / s) * s - pos * s, val = n => (dec ? n / scale : n);
     return [...Array(count).keys()].map(i => ({ from: i === 0 ? null : val(start + i * s), to: i === count - 1 ? null : val(start + (i + 1) * s - 1) }));
   }

@@ -89,15 +89,16 @@ def _seed(key: str, count: int) -> int:
     return sum(ord(c) * (i + 1) for i, c in enumerate(str(key))) % count
 
 
-def _step(x: float, unit: float) -> float:
-    """The largest of 1, 2, 2.5, 5 x 10^k that is at most x and a whole number of units (so a 2.5 step never
-    leaves gaps or overlaps between the ranges)."""
-    k = math.floor(math.log10(x))
-    best = 10.0 ** k
-    for m in (1, 2, 2.5, 5, 10):
-        v = m * 10.0 ** k
-        if v <= x * (1 + 1e-9) and abs(v / unit - round(v / unit)) < 1e-9:
-            best = v
+def _step_units(au: int) -> int:
+    """The step in whole units of the last decimal: the largest of 1, 2, 2.5, 5 x 10^k units that is at most a fifth
+    of the answer (au = |answer| in units), at least 1 unit; 2.5 x 10^k only when it is a whole number of units.
+    Whole numbers only (no powers of ten as floats), so every Python and JavaScript engine picks the same step."""
+    best, p = 1, 1
+    while 5 * p <= au:
+        for c in (p, 2 * p, 5 * p // 2 if p >= 10 else 0, 5 * p):
+            if c and 5 * c <= au:
+                best = c
+        p *= 10
     return best
 
 
@@ -108,13 +109,9 @@ def make(answer, count: int = 4, key: str = "") -> list[dict]:
     gap (an answer with more than MAX_DECIMALS decimals is refused before this; it gets ranges for the answer
     rounded to MAX_DECIMALS). Keep it exactly like numranges.js makeRanges (tests/test_ranges_parity.py checks both)."""
     dec = min(decimals(answer), MAX_DECIMALS)
-    unit = 10.0 ** -dec
-    step = max(unit, _step(max(unit, abs(answer) / 5.0), unit))
-    if dec == 0 and step < 1:
-        step = 1.0
     scale = 10 ** dec
-    s = max(1, math.floor(step * scale + 0.5))           # the step, in units
     u = math.floor(answer * scale + 0.5)                 # the answer, in units
+    s = _step_units(math.floor(abs(answer) * scale + 0.5))   # the step, in units
     start = (u // s) * s - _seed(key, count) * s
     out = []
     for i in range(count):

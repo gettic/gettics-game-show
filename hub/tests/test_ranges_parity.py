@@ -30,6 +30,8 @@ def _answers():
     out += [round(rnd.uniform(-1e4, 1e7), rnd.choice([0, 1, 2])) for _ in range(1500)]
     # 3 and 4 decimals (they used to get whole-number ranges with a gap at the answer)
     out += [0.001, 1.005, 2.675, 12.345, 0.0001, 9.9999, -0.003, 0.6, 0.3, 1.0005, 1234.5678, 0.0625]
+    # once picked another step in Node on Linux (Math.pow(10, -4) one bit off): the step must come from whole units
+    out += [49387.4216, -49387.4216, 24999.9999, 25000.0001, 12500.0005, 99999.9999, 5000.0001, 0.0005, 0.0012]
     out += [round(x * 0.001, 3) for x in range(0, 300)] + [round(x * 0.0001, 4) for x in range(0, 300)]
     out += [round(rnd.uniform(-100, 1e5), rnd.choice([3, 4])) for _ in range(800)]
     return out
@@ -91,6 +93,12 @@ class RangeTest(unittest.TestCase):
     def test_the_old_bad_cases(self):
         self.assertEqual([numranges.label(r) for r in numranges.make(17, 4, "n1")],
                          ["17 or less", "18 – 19", "20 – 21", "22 or more"])
+        # step 5000 (the largest 1/2/2.5/5 x 10^k at most a fifth of the answer), on every platform (CI run 49105046436
+        # got step 2000 in the editor on Linux)
+        self.assertEqual([numranges.label(r) for r in numranges.make(49387.4216, 4, "n1")],
+                         ["49999.9999 or less", "50 000 – 54999.9999", "55 000 – 59999.9999", "60 000 or more"])
+        self.assertEqual([numranges._step_units(au) for au in (0, 4, 5, 9, 10, 49, 50, 124, 125, 249, 250, 493874216)],
+                         [1, 1, 1, 1, 2, 5, 10, 20, 25, 25, 50, 50000000])
 
     def test_typed_numbers(self):
         p = numranges.parse_number
