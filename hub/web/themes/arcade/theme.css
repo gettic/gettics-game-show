@@ -1,8 +1,8 @@
 /* Theme "Neon arcade". Only looks; layout comes from /show/show.css (a few positions nudged here).
    Night grid, neon outlines in cyan/magenta and in the answer and player colors. Pi 3: glows on live text are
-   small static text-shadows; the big glows, grid and scanlines are baked into background.png (bake/background.html). */
-@font-face { font-family: "Orbitron"; src: url(fonts/orbitron/Orbitron-VF.ttf); font-weight: 400 900; }
-@font-face { font-family: "Saira"; src: url(fonts/saira/Saira-VF.ttf); font-weight: 100 900; font-stretch: 50% 125%; }
+   small static text-shadows; the big glows, grid and scanlines are baked into background.jpg (bake/background.html). */
+@font-face { font-family: "Orbitron"; src: url(../_fonts/orbitron/Orbitron-VF.ttf); font-weight: 400 900; }
+@font-face { font-family: "Saira"; src: url(../_fonts/saira/Saira-VF.ttf); font-weight: 100 900; font-stretch: 50% 125%; }
 
 .stage {
   --font-display: "Orbitron", "DejaVu Sans", sans-serif;
@@ -12,7 +12,7 @@
   --ok: #3dff9a; --bad: #ff3b5c; --warn: #ffb020;
   --A: #d9822b; --B: #1f9fbf; --C: #b8326f; --D: #3a9a57;
   --A-n: #ffa040; --B-n: #3fd8ff; --C-n: #ff4fa0; --D-n: #4fe07a;   /* same hues, lit-up edge */
-  background: #04030c url(background.png) 0 0 / 1920px 1080px no-repeat;
+  background: #04030c url(background.jpg) 0 0 / 1920px 1080px no-repeat;
   color: var(--ink); font-family: var(--font-text);
 }
 .stage *, .stage { font-weight: 700; }

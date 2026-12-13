@@ -1,8 +1,8 @@
-/* Theme "Art Deco gala". Fonts (SIL Open Font License, see each fonts/ folder): Limelight, Oswald, Playfair Display.
+/* Theme "Art Deco gala". Fonts (SIL Open Font License, see themes/_fonts/): Limelight, Oswald, Playfair Display.
    Shared rules first, then this look. The A-D colors and shapes never change. */
-@font-face { font-family: "Limelight"; src: url(fonts/limelight/Limelight-Regular.ttf); font-weight: 100 900; }
-@font-face { font-family: "Oswald"; src: url(fonts/oswald/Oswald-VF.ttf); font-weight: 200 700; }
-@font-face { font-family: "Playfair Display"; src: url(fonts/playfair/PlayfairDisplay-VF.ttf); font-weight: 400 900; }
+@font-face { font-family: "Limelight"; src: url(../_fonts/limelight/Limelight-Regular.ttf); font-weight: 100 900; }
+@font-face { font-family: "Oswald"; src: url(../_fonts/oswald/Oswald-VF.ttf); font-weight: 200 700; }
+@font-face { font-family: "Playfair Display"; src: url(../_fonts/playfair/PlayfairDisplay-VF.ttf); font-weight: 400 900; }
 
 .stage {
   --A: #d9822b; --B: #1f9fbf; --C: #b8326f; --D: #3a9a57;          /* never changes (the user's rule) */

@@ -13,7 +13,7 @@ module arrow(len = 25, col = "#e53935") { color(col) { cylinder(d = 3, h = len -
 module arrow_down(p, len = 25) { translate(p) rotate([180, 0, 0]) arrow(len); }
 module m3_down(p, l = 10) { color("#bbbbbb") translate(p) { cylinder(d = 6, h = 2); translate([0, 0, -l]) cylinder(d = 3, h = l); } }
 module pi_placed(lift = 0) { translate([pi_x1, pi_y1, pi_bot + lift]) rotate([0, 0, 180]) pi_dummy(); }
-module esp_placed(lift = 0) { translate([esp_x0 + esp_l, esp_y0 + esp_w, tray_top + esp_standoff_h + lift]) rotate([0, 0, 180]) esp_dummy(); }
+module esp_placed(lift = 0) { radio_placed(lift); if (lift == 0) antenna_dummy(); }
 
 // 1: every part, spread out
 if (step == 1) {

@@ -5,6 +5,7 @@
 <!-- Checks for sheet.js (spreadsheet import), zip.js and ai.js (the optional AI instruction). Run headless by tests/test_editor_js.py; the result is
      written as JSON into #result. Open it in a browser from the hub (/editor/test.html) to see it yourself. -->
 <pre id="result">running</pre>
+<script src="numranges.js"></script>
 <script src="sheet.js"></script>
 <script src="zip.js"></script>
 <script src="data.js"></script>
@@ -31,14 +32,103 @@
     // --- the template file itself imports cleanly
     if (location.protocol !== "file:") {
       const t = GSBSheet.fromBytes(await (await fetch("files/quiz-template.csv")).arrayBuffer());
-      eq("template: count", [t.count, t.problems.length, t.delimiter], [5, 0, ";"]);
+      eq("template: count", [t.count, t.problems.length, t.delimiter], [11, 0, ";"]);
       const qs = t.rounds.flatMap(r => r.questions);
-      eq("template: rounds", t.rounds.map(r => [r.title, r.questions.length]), [["Round 1", 3], ["Round 2", 2]]);
-      eq("template: types", qs.map(q => q.type + (q.kind ? "/" + q.kind : "")), ["buzz", "choice", "truefalse", "buzz/media", "buzz/media"]);
+      eq("template: rounds", t.rounds.map(r => [r.title, r.questions.length, r.settings || null]),
+        [["Round 1", 3, null], ["Round 2", 3, null], ["Round 3", 2, null], ["Speed round", 2, { round_kind: "speed" }], ["Final", 1, { round_kind: "wager" }]]);
+      eq("template: types", qs.map(q => q.type + (q.kind ? "/" + q.kind : "")),
+        ["buzz", "choice", "truefalse", "buzz/media", "buzz/media", "picture_reveal", "number", "number", "truefalse", "buzz", "choice"]);
       eq("template: choice", [qs[1].options, qs[1].correct, qs[1].time], [["Horse", "Cat", "Rabbit", "Dolphin"], "A", 20]);
       eq("template: truefalse", qs[2].correct, true);
       eq("template: media", [qs[3].picture, qs[4].sound, qs[4].points], ["media/paris.jpg", "media/song.mp3", 500]);
+      eq("template: picture reveal", [qs[5].picture, qs[5].answer], ["media/lighthouse.jpg", "A lighthouse"]);
+      eq("template: number with ranges", [qs[6].answer, qs[6].ranges],
+        [1969, [{ from: null, to: 1959 }, { from: 1960, to: 1969 }, { from: 1970, to: 1979 }, { from: 1980, to: null }]]);
+      eq("template: number, ranges made", [qs[7].answer, qs[7].ranges.length, GSBRanges.rangeProblem(qs[7].ranges), GSBRanges.rangeIndex(qs[7].ranges, 206) >= 0], [206, 4, null, true]);
+      eq("template: wager category", [qs[10].category, qs[9].category], ["Geography", undefined]);
     }
+
+    // --- closest number: number formats and range forms
+    const R = GSBRanges;
+    eq("numbers typed", ["12 000", "12,000", "12.000", "3,5", "3.5", "0,125", "1.234,5", "1,234.5", "-17", "−4", "x", "1,2,3"].map(R.parseNumber),
+      [12000, 12000, 12000, 3.5, 3.5, 0.125, 1234.5, 1234.5, -17, -4, null, null]);
+    eq("ranges typed", ["10-20", "10 – 20", "10 to 20", "10 til 20", "15", "40 or less", "up to 40", "<= 40", "40 eller mindre",
+      "200 or more", "200+", ">= 200", "200 eller mere", "-10 - -5", "-10--5", "1,5-2,5", "12 000 - 13 000", "lots", "10-", "or more"].map(R.parseRange),
+      [{ from: 10, to: 20 }, { from: 10, to: 20 }, { from: 10, to: 20 }, { from: 10, to: 20 }, { from: 15, to: 15 },
+        { from: null, to: 40 }, { from: null, to: 40 }, { from: null, to: 40 }, { from: null, to: 40 },
+        { from: 200, to: null }, { from: 200, to: null }, { from: 200, to: null }, { from: 200, to: null },
+        { from: -10, to: -5 }, { from: -10, to: -5 }, { from: 1.5, to: 2.5 }, { from: 12000, to: 13000 }, null, null, null]);
+    const num = GSBSheet.fromText([
+      "question;type;answer;A;B;C;D;correct",
+      "Big one;closest number;12 000;;;;;",
+      "Comma;number;3,5;1 or less;1,5-2,5;3-4;5 or more;",
+      "Danish thousands;tal;1.234,5;999 or less;1000-1999;2000+;;C",
+      "Negative;number;-17;-30 or less;-29 to -10;-9 - 0;1 or more;",
+      "Single numbers;nærmeste tal;3;1;2;3;4;",
+    ].join("\n"), "n");
+    const nq = num.rounds.flatMap(r => r.questions);
+    eq("number import: all fine", [num.count, num.problems], [5, []]);
+    eq("number import: answers", nq.map(q => q.answer), [12000, 3.5, 1234.5, -17, 3]);
+    eq("number import: ranges made for empty A-D", [nq[0].ranges.length, R.rangeProblem(nq[0].ranges), R.rangeIndex(nq[0].ranges, 12000) >= 0], [4, null, true]);
+    eq("number import: typed ranges", [nq[1].ranges, nq[2].ranges.length, nq[3].ranges[1], nq[4].ranges[2]],
+      [[{ from: null, to: 1 }, { from: 1.5, to: 2.5 }, { from: 3, to: 4 }, { from: 5, to: null }], 3, { from: -29, to: -10 }, { from: 3, to: 3 }]);
+    eq("number import: no options or correct", [nq[2].options, nq[2].correct], [undefined, undefined]);
+    const badNum = GSBSheet.fromText([
+      "question;type;answer;A;B;C;D",
+      "No answer;number;;;;;",
+      "Not a number;number;about 12;;;;",
+      "Overlap;number;12;10-20;15-30;;",
+      "Outside;number;99;10-20;21-30;;",
+      "Unreadable;number;12;lots;20-30;;",
+      "Gap;number;12;10-20;;21-30;",
+      "Only one;number;12;10-20;;;",
+      "Open end in the middle;number;12;10-20;30 or less;;",
+      "Backwards;number;12;20-10;21-30;;",
+      "Fine;number;12;10-20;21-30;;",
+    ].join("\n"), "n");
+    eq("number problems: rows", badNum.problems.map(x => x.row), [2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    eq("number problems: counts", [badNum.count, badNum.skipped], [1, 9]);
+    const msgs = badNum.problems.map(x => x.msg);
+    eq("number problems: messages", [/write the right number/.test(msgs[0]), /isn't a number/.test(msgs[1]), /overlap/.test(msgs[2]),
+      /99 is in none of the ranges/.test(msgs[3]), /range A "lots" can't be read/.test(msgs[4]), /without gaps/.test(msgs[5]),
+      /2 to 4 ranges/.test(msgs[6]), /only A can be "or less"/.test(msgs[7]), /higher than its/.test(msgs[8])], Array(9).fill(true));
+    // answers with 3-4 decimals get ranges that hold them; more decimals are refused (not saved with a gap)
+    const decNum = GSBSheet.fromText([
+      "question;type;answer;A;B;C;D",
+      "Thousandth;number;0.001;;;;",
+      "Four;number;2.6754;;;;",
+      "Too many;number;0.00001;;;;",
+      "Range too fine;number;0.5;0.12345 or less;0.2-1;;",
+    ].join("\n"), "d");
+    const dq = decNum.rounds.flatMap(r => r.questions);
+    eq("number decimals: kept, ranges hold the answer", dq.map(q => [q.answer, R.rangeProblem(q.ranges), R.rangeIndex(q.ranges, q.answer) >= 0]),
+      [[0.001, null, true], [2.6754, null, true]]);
+    eq("number decimals: refused", decNum.problems.map(x => [x.row, /more than 4 decimals/.test(x.msg) || /at most 4 decimals in the ranges/.test(x.msg)]), [[4, true], [5, true]]);
+
+    // --- picture reveal, category, round kinds
+    const kinds = GSBSheet.fromText([
+      "Runde;Rundetype;Spørgsmålstype;Spørgsmål;Svar;Billede;Kategori;A;B;Rigtigt",
+      "Warm-up;;buzz;Q1;x;;;;;",
+      "Warm-up;normal;picture reveal;Who?;Me;me.jpg;;;;",
+      "Fast;;reveal;Q3;y;pic.png;;;;",
+      "Fast;Speed round;billedafsløring;Q4;z;;;;;",
+      "Fast;hurtigrunde;buzz;Q5;w;;;;;",
+      "Fast;wager;buzz;Q6;v;;;;;",
+      "Knock;udslagning;buzz;Q7;u;;;;;",
+      "Bonus;lynrunde;truefalse;Q8;;;;;;ja",
+      "Last;final wager;choice;Q9;;;Animals;Cat;Dog;B",
+      "Odd;turbo;buzz;Q10;t;;;;;",
+    ].join("\n"), "k");
+    eq("kinds: rows left out", kinds.problems.map(x => x.row), [5, 7, 11]);
+    eq("kinds: problem texts", [/picture reveal needs a picture/.test(kinds.problems[0].msg), /is a speed round \(set on its first row\)/.test(kinds.problems[1].msg),
+      /unknown round kind "turbo"/.test(kinds.problems[2].msg)], [true, true, true]);
+    eq("kinds: rounds", kinds.rounds.map(r => [r.title, r.questions.length, (r.settings || {}).round_kind || "normal"]),
+      [["Warm-up", 2, "normal"], ["Fast", 2, "speed"], ["Knock", 1, "elimination"], ["Bonus", 1, "lightning"], ["Last", 1, "wager"]]);
+    const kq = kinds.rounds.flatMap(r => r.questions);
+    eq("picture reveal imported", [kq[1].type, kq[1].picture, kq[1].answer, kq[2].type, kq[2].picture], ["picture_reveal", "media/me.jpg", "Me", "picture_reveal", "media/pic.png"]);
+    eq("category imported", [kq[6].category, kq[6].correct, kq[0].category], ["Animals", "B", undefined]);
+    eq("kind set by a later row", kinds.rounds[1].settings, { round_kind: "speed" });
+    eq("normal round has no settings", "settings" in kinds.rounds[0], false);
 
     // --- problems are listed per row and those rows left out
     const bad = [
@@ -100,12 +190,27 @@
       const D = window.GSB_EDITOR_DATA;
       const pt = GSBAI.buildPrompt({ topic: "Space", count: 12, rounds: 3, types: ["choice"], level: "kids", language: "Danish" }, D);
       eq("prompt: header row", pt.split("\n")[2], D.columns.join(","));
-      eq("prompt: settings", [/Topic: Space/.test(pt), /exactly 12 in total, in 3 rounds/.test(pt), /Language.*Danish/.test(pt),
+      eq("prompt: settings", [/Topic: Space/.test(pt), /exactly 12 in 3 normal rounds/.test(pt), /Language.*Danish/.test(pt),
         /children aged 10 to 13/.test(pt), /Kinds of questions: choice only/.test(pt)], [true, true, true, true, true]);
       eq("prompt: only chosen example rows", [/,choice,/.test(pt), /,truefalse,/.test(pt)], [true, false]);
       eq("prompt: names no AI product", /chatgpt|claude|gemini|copilot|openai|anthropic/i.test(pt), false);
       const ex = GSBSheet.fromText(pt.split("Example rows (the style, not the topic):\n")[1], "s");
       eq("prompt: its own example rows import cleanly", [ex.count, ex.problems.length], [1, 0]);
+      eq("prompt: no special rounds", [/round kind: normal\./.test(pt), /special rounds/.test(pt), /category: leave empty/.test(pt), /number =/.test(pt)], [true, false, true, false]);
+      const sp = { topic: "Space", count: 40, rounds: 2, types: ["buzz", "number"], specials: ["wager", "speed", "lightning"], level: "adults", language: "English" };
+      const ps = GSBAI.buildPrompt(sp, D);
+      eq("prompt: extra questions", GSBAI.extraCount(sp, D.ai), 16);
+      eq("prompt: count leaves room for the special rounds", /exactly 24 in 2 normal rounds/.test(ps) && /In total exactly 40 rows/.test(ps), true);
+      eq("prompt: special rounds in show order", [ps.indexOf("Speed round (speed): exactly 10"), ps.indexOf("Lightning bonus (lightning): exactly 5"),
+        ps.indexOf("Final wager (wager): exactly 1 question,")].every((v, i, a) => v > 0 && (!i || v > a[i - 1])), true);
+      eq("prompt: elimination not asked", /elimination\)/.test(ps), false);
+      eq("prompt: number and category explained", [/number = closest number/.test(ps), /the right number only, in digits/.test(ps),
+        /category: the final wager question only/.test(ps), /type number$/m.test(ps)], [true, true, true, true]);
+      const exs = GSBSheet.fromText(ps.split("Example rows (the style, not the topic):\n")[1], "s");
+      eq("prompt: special example rows import cleanly", [exs.count, exs.problems.length,
+        exs.rounds.map(r => [r.title, (r.settings || {}).round_kind || "normal", r.questions.map(q => q.type).join("+")])],
+        [4, 0, [["Round 1", "normal", "buzz+number"], ["Speed round", "speed", "buzz"], ["Final wager", "wager", "number"]]]);
+      eq("prompt: wager example has its category", exs.rounds[2].questions[0].category, "History");
       const fx = GSBAI.fixMessage([{ row: 4, msg: '"correct" must be one of A' }]);
       eq("fix-up message", /Row 4: "correct" must be one of A/.test(fx) && /whole corrected table/.test(fx), true);
     } else fails.push("ai.js / data.js not loaded");

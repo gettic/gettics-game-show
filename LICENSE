@@ -14,8 +14,8 @@ This project uses three licenses, depending on the kind of file:
    (https://creativecommons.org/licenses/by-nc-sa/4.0/).
 
 3. Fonts: the bundled fonts keep their own license, the SIL Open Font
-   License 1.1. The license text (OFL.txt) is next to each font. They are in
-   hub/web/themes/<theme>/fonts/:
+   License 1.1. The license text (OFL.txt) is next to each font. They are
+   shared in hub/web/themes/_fonts/<family>/ and used by these themes:
    - primetime: Barlow, Oswald
    - arcade: Orbitron, Saira
    - studio: Inter, Saira
@@ -24,3 +24,5 @@ This project uses three licenses, depending on the kind of file:
    - aurora: Inter, Saira
    - blueprint: IBM Plex Mono, Saira
    - deco: Limelight, Oswald, Playfair Display
+   - pixel: Silkscreen, VT323
+   - chalkboard: Cabin Sketch, Patrick Hand

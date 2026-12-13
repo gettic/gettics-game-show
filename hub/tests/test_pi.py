@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import threading
 import time
 import unittest
 
@@ -519,6 +520,60 @@ class RadioFlashTest(PiEnv):
         self.assertEqual(flashed, [os.path.join(old, "firmware", "hub-radio-0.1.0.bin")])
         self.assertEqual(os.path.basename(r.calls[-1][0]) + " " + r.calls[-1][1], "systemctl start")
 
+    def test_flashes_the_port_the_hub_found_the_radio_on(self):
+        # a CH340 hub radio (WROOM-32U board): the hub's hello check names the port, not the chip
+        rel = self.release_with_fw("9.1.0", "0.2.0")
+        r = FakeRunner()
+        res = radioflash.after_update(rel, r, get_fw=lambda: "0.1.0", sleep=lambda s: None, wait_s=0,
+                                      get_port=lambda: "/dev/ttyUSB1", fallback_port=lambda: None)
+        self.assertEqual(res["result"], "failed")       # wait_s=0: no hello with the new version (fine here)
+        flashed = [c for c in r.calls if "write_flash" in c]
+        self.assertEqual(flashed[0][flashed[0].index("--port") + 1], "/dev/ttyUSB1")
+
+    def test_ch340_is_never_flashed_by_its_chip_alone(self):
+        rel = self.release_with_fw("9.1.0", "0.2.0")
+        by_id = os.path.join(self.tmp.path, "fakeroot", "dev", "serial", "by-id")
+        os.makedirs(by_id)
+        open(os.path.join(by_id, "usb-1a86_USB_Serial-if00-port0"), "w").close()     # a buzzer (or unknown) CH340
+        self.assertIsNone(radioflash.find_port(os.path.join(self.tmp.path, "fakeroot")))
+        r = FakeRunner()
+        res = radioflash.after_update(rel, r, get_fw=lambda: None, sleep=lambda s: None, wait_s=0,
+                                      get_port=lambda: None,
+                                      fallback_port=lambda: radioflash.find_port(os.path.join(self.tmp.path, "fakeroot")))
+        self.assertEqual(res, {"result": "no_radio"})
+        self.assertEqual(r.calls, [])
+        cp = os.path.join(by_id, "usb-Silicon_Labs_CP2102_USB_to_UART_Bridge_Controller_0001-if00-port0")
+        open(cp, "w").close()
+        self.assertEqual(radioflash.find_port(os.path.join(self.tmp.path, "fakeroot")), cp)
+
+    def test_radio_port_comes_from_the_hub_state(self):
+        import http.server
+        state = {"radio": {"connected": True, "fw": "0.1.0", "port": "/dev/ttyUSB0"}}
+
+        class H(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                body = json.dumps(state).encode()
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *a):
+                pass
+        srv = http.server.HTTPServer(("127.0.0.1", 0), H)
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        try:
+            os.environ["GSB_HUB_URL"] = f"http://127.0.0.1:{srv.server_address[1]}"
+            self.assertEqual(radioflash.radio_port(), "/dev/ttyUSB0")
+            state["radio"]["port"] = None                  # fake radio over TCP: no serial port
+            self.assertIsNone(radioflash.radio_port())
+            state["radio"].update(connected=False, port="/dev/ttyUSB0")
+            self.assertIsNone(radioflash.radio_port())
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
 
 # ---------------------------------------------------------------- 2" screen
 def sample_state(phase="lobby", quiz=True, radio=True):
@@ -636,6 +691,13 @@ class ReleaseFileTest(unittest.TestCase):
             self.assertIn("gsb-hub-9.9.9/gsb_hub/web.py", names)
             self.assertIn("gsb-hub-9.9.9/pi/gsb_pi/launcher.py", names)
             self.assertIn("gsb-hub-9.9.9/web/show/index.html", names)
+            self.assertIn("gsb-hub-9.9.9/web/themes/_fonts/inter/Inter-VF.ttf", names)     # shared theme fonts
+            self.assertIn("gsb-hub-9.9.9/web/themes/_fonts/inter/OFL.txt", names)
+        dest = os.path.join(self.tmp.path, "unpacked")
+        updater.safe_extract(a, dest, "gsb-hub-9.9.9")                                 # the updater accepts it
+        self.assertTrue(os.path.isfile(os.path.join(dest, "web", "themes", "_fonts", "oswald", "Oswald-VF.ttf")))
+        with tarfile.open(a) as tf:
+            names = tf.getnames()
             for n in names:
                 self.assertNotIn("__pycache__", n)
                 self.assertFalse(n.startswith("gsb-hub-9.9.9/tests"), n)

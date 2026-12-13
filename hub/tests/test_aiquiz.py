@@ -207,8 +207,107 @@ class AITest(unittest.TestCase):
             with self.assertRaisesRegex(aiquiz.AIError, want):
                 aiquiz.make(self.keys, self.opts(**bad))
         o = aiquiz.check_options(self.opts(rounds=50, types=["nonsense"], level="nope"))
-        self.assertEqual((o["rounds"], o["types"], o["level"]["id"]), (3, list(aiquiz.TYPES), "adults"))
+        self.assertEqual((o["rounds"], o["types"], o["level"]["id"]), (3, list(aiquiz.DEFAULT_TYPES), "adults"))
+        self.assertNotIn("number", aiquiz.DEFAULT_TYPES)                      # closest number only when asked for
+        self.assertEqual(o["specials"], [])
         self.assertEqual(self.api.requests, [])                                 # nothing was sent
+
+    # ---- closest number, special rounds, categories
+    def test_special_rounds_options(self):
+        o = aiquiz.check_options(self.opts(count=10, types=["number", "buzz"],
+                                           specials=["wager", "speed", "nonsense", "lightning"]))
+        self.assertEqual([sp["id"] for sp in o["specials"]], ["speed", "lightning", "wager"])   # the show's order
+        self.assertEqual(o["types"], ["buzz", "number"])
+        self.assertEqual({sp["id"]: sp["count"] for sp in aiquiz.SPECIALS},
+                         {"speed": 10, "elimination": 8, "lightning": 5, "wager": 1})
+        # the 40-question limit counts the special rounds too: 24 + 16 is fine, 25 + 16 is not
+        aiquiz.check_options(self.opts(count=24, specials=["speed", "lightning", "wager"]))
+        with self.assertRaisesRegex(aiquiz.AIError, "The special rounds use 16 questions, so ask for 1 to 24\\."):
+            aiquiz.check_options(self.opts(count=25, specials=["speed", "lightning", "wager"]))
+        with self.assertRaisesRegex(aiquiz.AIError, "ask for 1 to 16"):
+            aiquiz.check_options(self.opts(count=33, specials=["speed", "elimination", "lightning", "wager"]))
+        self.assertEqual(aiquiz.check_options(self.opts(specials="speed"))["specials"], [])   # not a list: ignored
+        self.assertEqual(aiquiz.wager_types(["buzz"]), ["choice"])
+        self.assertEqual(aiquiz.wager_types(["buzz", "number", "truefalse"]), ["truefalse", "number"])
+
+    def test_request_asks_for_special_rounds_and_numbers(self):
+        o = aiquiz.check_options(self.opts(count=6, rounds=2, types=["buzz", "number"],
+                                           specials=["elimination", "wager"]))
+        user = aiquiz.build_request(o, "m")["messages"][0]["content"]
+        self.assertIn("exactly 6 in 2 normal round(s)", user)
+        self.assertIn("closest number", user)
+        self.assertIn("Elimination (elimination): exactly 8 questions", user)
+        self.assertIn("Final wager (wager): exactly 1 question,", user)
+        self.assertIn("type closest number", user)                           # the only chosen A-D kind
+        self.assertLess(user.index("(elimination)"), user.index("(wager)"))
+        self.assertIn("In total exactly 15 questions", user)
+        self.assertNotIn("(speed)", user)
+        plain = aiquiz.build_request(aiquiz.check_options(self.opts()), "m")["messages"][0]["content"]
+        self.assertNotIn("special rounds", plain)
+        for word in ("kind", "number", "category"):
+            self.assertIn(word, aiquiz.SYSTEM)
+
+    def test_schema_has_kinds_numbers_and_categories(self):
+        rnd = aiquiz.SCHEMA["properties"]["rounds"]["items"]
+        self.assertEqual(rnd["properties"]["kind"]["enum"], ["normal", "speed", "elimination", "lightning", "wager"])
+        q = rnd["properties"]["questions"]["items"]
+        self.assertIn("number", q["properties"]["type"]["enum"])
+        self.assertIn("category", q["required"])
+        self.assertIn("kind", rnd["required"])
+
+    def test_numbers_kinds_and_categories_become_a_playable_quiz(self):
+        def q(**kw):
+            base = {"type": "buzz", "text": "Q?", "answer": "", "options": [], "correct": "", "category": "",
+                    "notes": "", "media_idea": ""}
+            base.update(kw)
+            return base
+        data = {"title": "Mix", "rounds": [
+            {"title": "Warm-up", "kind": "normal", "questions": [
+                q(type="number", text="How many bones?", answer="206"),
+                q(type="number", text="How far?", answer="12 000"),
+                q(type="number", text="Pi?", answer="3,14")]},
+            {"title": "Fast", "kind": "speed", "questions": [q(answer="Rome")]},
+            {"title": "Out", "kind": "elimination", "questions": [q(answer="x")]},
+            {"title": "Bonus", "kind": "lightning", "questions": [q(type="truefalse", correct="true")]},
+            {"title": "Final", "kind": "wager", "questions": [
+                q(type="choice", options=["A1", "B1"], correct="B", category="  Space   travel ")]},
+            {"title": "Odd", "kind": "turbo", "questions": [q(answer="y")]},
+        ]}
+        quiz, errors, warnings, ideas = aiquiz.to_quiz(data, "fallback")
+        self.assertEqual(errors, [])
+        r = quiz["rounds"]
+        self.assertEqual([x.get("settings", {}).get("round_kind", "normal") for x in r],
+                         ["normal", "speed", "elimination", "lightning", "wager", "normal"])
+        nums = r[0]["questions"]
+        self.assertEqual([n["answer"] for n in nums], [206, 12000, 3.14])
+        from gsb_hub import numranges
+        for n in nums:
+            self.assertEqual(len(n["ranges"]), 4)
+            self.assertIsNone(numranges.problem(n["ranges"]))
+            self.assertIsNotNone(numranges.index_of(n["ranges"], n["answer"]))
+            self.assertEqual(n["ranges"], numranges.make(n["answer"], 4, n["id"]))   # same as the editor preview
+        self.assertEqual(r[4]["questions"][0]["category"], "Space travel")
+        self.assertNotIn("category", r[0]["questions"][0])
+        # a number the AI got wrong is a problem to fix in the editor, not a crash
+        bad = {"title": "x", "rounds": [{"title": "R", "kind": "normal", "questions": [
+            q(type="number", answer="about a thousand")]}]}
+        quiz, errors, _, _ = aiquiz.to_quiz(bad, "x")
+        self.assertTrue(any("type the right number" in e for e in errors), errors)
+        self.assertIsNone(quiz["rounds"][0]["questions"][0]["answer"])
+
+    def test_special_rounds_through_make(self):
+        self.keys.set_key(FAKE_KEY)
+        self.api.answer({"title": "T", "rounds": [
+            {"title": "R1", "kind": "normal", "questions": [
+                {"type": "number", "text": "Year of the Moon landing?", "answer": "1969", "options": [], "correct": "",
+                 "category": "", "notes": "", "media_idea": ""}]},
+            {"title": "Final wager", "kind": "wager", "questions": [
+                {"type": "truefalse", "text": "The Sun is a star.", "answer": "", "options": [], "correct": "true",
+                 "category": "Space", "notes": "", "media_idea": ""}]}]})
+        r = aiquiz.make(self.keys, self.opts(count=1, types=["number"], specials=["wager"]))
+        self.assertEqual((r["count"], r["errors"]), (2, []))
+        self.assertEqual(r["quiz"]["rounds"][1]["settings"], {"round_kind": "wager"})
+        self.assertIn("Final wager (wager)", self.api.requests[-1]["body"]["messages"][0]["content"])
 
 
 class AIServerTest(unittest.TestCase):

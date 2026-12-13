@@ -3,7 +3,11 @@
 // OpenSCAD 2021.01+.  All sizes in mm.  z = handle axis (z = 0 = table).
 // Front = -y (A-D keys), back = +y (battery hatch).
 //
-//  - Oval grip 48 wide x 59 deep, about 174 mm tall incl. the thumb button.
+//  - Oval grip 48 wide x 59 deep, about 184 mm tall incl. the thumb button.
+//  - RADIO: the board's PCB antenna (top end) keeps ~12 mm clear of the thumb
+//    button's switch (ant_clear); no steel screws by it (filament pins at the
+//    top seam); leads to the top cap go through a notch in the +x rail below the
+//    module and up a tunnel in the back half, never across the antenna.
 //  - TOP: 30 mm clear arcade thumb button (BerryBase AB30OLT, hole 29.5 mm),
 //    glows the player colour (WS2812 #0 beside its clear body).
 //  - EMITTER BAND: translucent ring under the top cap (WS2812 #1).
@@ -14,15 +18,18 @@
 //    18650 holder facing the back.
 //  - BATTERY HATCH on the back, like a TV remote: hook tongue at the bottom,
 //    one M3 screw at the top. The cell lifts straight out of the holder.
-//  - BOTTOM: flat pommel to stand on; micro-USB slot + cable groove; power
-//    switch window in the side.
+//  - BOTTOM: flat pommel to stand on; USB-C socket in its back (charging +
+//    flashing, stands while charging): a small USB-C board (5.1k CC) wired to
+//    a cut 90-degree micro-USB cable plugged into the board's own micro-USB.
+//    usbc = false: the old micro-USB slot + cable groove instead.
+//    Power switch window in the side.
 //
 // Parts (each prints without supports; see "Print" notes per module):
 //   half_front, half_back  - the grip, split front/back, 4 x M3 screws + 2 filament pins
 //   hatch                  - battery cover, 1 x M3 screw (+ optional M3 insert)
 //   top_cap                - holds the thumb button, 2 snap legs
 //   band                   - translucent emitter ring (natural/clear PLA)
-//   bottom_cap             - pommel, 2 snap legs
+//   bottom_cap             - pommel, 2 snap legs, USB-C board pocket + 1 x M3 x 6 screw
 //   key_sled               - 4 switches + 4 LEDs, 2 x M3 into the front half
 //   key_cap                - x4, translucent PLA (key_cap_i selects the colour preview)
 // The caps' snap legs are locked in grooves when the two halves close.
@@ -32,7 +39,7 @@
 // =====================================================================
 
 /* [Show] */
-part = "assembly"; // [assembly, exploded, hatch_open, section, hand, half_front, half_back, hatch, top_cap, band, bottom_cap, key_sled, key_cap]
+part = "assembly"; // [assembly, exploded, hatch_open, section, hand, usbc_section, usbc_cap, half_front, half_back, hatch, top_cap, band, bottom_cap, key_sled, key_cap]
 show_electronics = true;
 player_col = "#ffb020";
 key_cap_i = 0;     // which key colour the single key_cap part previews
@@ -51,6 +58,10 @@ board_l = 115; board_w = 32; board_t = 1.6;
 holder_l = 77; holder_w = 21; holder_h = 20;     // 18650 holder on the back of the PCB
 parts_h = 3.5;     // tallest part on the PCB's key side
 header_dir = "up"; // header pins: "up" (toward the keys) or "down" (beside the holder); both fit
+// Radio: the board's PCB antenna is the top end of its WROOM-32 module (GUESS: module at the
+// top end of the board, as on the common boards). Nothing metal and no wires within ~12 mm of it:
+ant_clear = 10;    // extra room between the board's top end and the thumb button's microswitch
+ant_zone = 27;     // GUESS: module length from the board's top end (no screws/wire crossings here)
 
 /* [Buttons] */
 tb_hole = 29.5; tb_bezel_d = 33; tb_body_d = 28;   // 30 mm thumb button (listing)
@@ -64,6 +75,18 @@ led_d = 10.6; led_t = 3.2;   // 10 mm WS2812 module, GUESS thickness
 hatch_hw = 14;     // opening half width (holder 21 + finger room)
 rebate = 1.5;      // hatch skin thickness = recess depth
 m3_pilot = 2.6; m3_clear = 3.4; m3_head = 6.5;     // m3_pilot GUESS for PLA
+
+/* [USB-C charging socket (bottom cap, back side)] */
+usbc = true;       // false = old version: micro-USB plug through the bottom
+// USB-C DIP breakout board with 5.1k on CC1/CC2 - board size GUESS, measure yours
+usbc_pcb_w = 14; usbc_pcb_l = 16; usbc_pcb_t = 1.6;
+usbc_sock_w = 8.94; usbc_sock_h = 3.26; usbc_sock_l = 7.4;   // receptacle, USB-C standard size
+usbc_overhang = 0.8;   // GUESS: how far the socket sticks out past the PCB edge
+usbc_z = 10;           // socket centre height above the table
+usbc_flat_y = 30;      // flat face cut into the back of the pommel
+usbc_wall = 1.2;       // wall left around the socket hole
+usbc_hole_w = 9.6; usbc_hole_h = 3.9;   // socket hole (stadium)
+usbc_plug_w = 13.5; usbc_plug_h = 8;    // recess for the cable plug's overmould (max 12.35 x 6.5 in the USB-C spec)
 
 // ---------- derived ----------
 cols = ["#ff8c1a", "#22d3ee", "#ff4fa3", "#3ddc5a"];   // A B C D
@@ -80,14 +103,17 @@ pcb_y = sled_y0 + sled_t + key_wire + parts_h;          // PCB key-side face
 holder_y0 = pcb_y + board_t;
 split_y = holder_y0 + 1;                                // halves split plane
 col_z0 = key_z[3] - key_d/2 - 6; col_z1 = key_z[0] + key_d/2 + 6;
-band_z0 = board_z1 + 2 + tb_depth - cap_h - band_h;     // thumb button bottom just above the board
+band_z0 = board_z1 + 2 + ant_clear + tb_depth - cap_h - band_h;   // thumb button switch ant_clear + 2 mm above the board
 cap_z0 = band_z0 + band_h; top_z = cap_z0 + cap_h;
 hz0 = holder_z0 - 6; hz1 = holder_z1 + 2;               // hatch opening (z)
 hr0 = hz0 - 6; hr1 = hz1 + 11;                          // hatch outline
 screw_z = hz1 + 5.5;
-seam_z = [base_h + 26, (base_h + board_z1)/2 + 6, board_z1 + 6];   // bosses on the split plane
-seam_screw_z = [seam_z[0], seam_z[2]];   // 4 x M3: 2 near the bottom, 2 near the top (the caps' snap legs lock the ends too)
-pin_z = seam_z[1];                       // middle bosses: 1.75 mm filament pins (10 mm) keep the halves aligned
+seam_z = [base_h + 26, board_z1 - ant_zone - 3, board_z1 + 6];   // bosses on the split plane
+seam_screw_z = [seam_z[0], seam_z[1]];   // 4 x M3: 2 near the bottom, 2 just below the radio module (no steel by the antenna)
+pin_z = seam_z[2];                       // top bosses: 1.75 mm filament pins (10 mm, plastic) align the halves; the top cap's snap legs lock the top
+wire_x = [8, 14];                        // wire tunnel ribs (back half, above the holder): leads to the top cap stay
+wire_gap = 10;                           //   this far behind the PCB, away from the antenna
+notch_z = board_z1 - ant_zone - 15;      // notch in the +x PCB rail: leads pass from the header side to the back below the module
 pin_d = 2.0;                             // hole for 1.75 mm filament, GUESS clearance
 seam_x = board_w/2 + 4.5;
 ring_z = [for (z = [hz0 + 6 : 10 : hz1 - 6]) z];
@@ -102,7 +128,9 @@ module sec(o = 0) { if (o == 0) section2d(); else offset(delta = o) section2d();
 module ext(o, z0, h) { translate([0, 0, z0]) linear_extrude(h) sec(o); }
 
 // ---------- grip ----------
-module grip_solid() {
+// ribs = false leaves out the back-half wire tunnel: its ribs start exactly on the split
+// plane, and cutting them there gives the front half zero-thickness faces (not 2-manifold).
+module grip_solid(ribs = true) {
   difference() {
     union() {
       difference() { ext(0, base_h, band_z0 - base_h); ext(-wall, base_h - 1, band_z0 - base_h + 2); }
@@ -117,6 +145,14 @@ module grip_solid() {
           for (s = [-1, 1]) difference() {
             translate([s > 0 ? board_w/2 - 1.2 : -40, pcb_y - 2, base_h + 9]) cube([40 - board_w/2 + 1.2, split_y - pcb_y + 1.5, board_z1 + 2 - base_h - 9]);
             translate([s > 0 ? board_w/2 - 1.6 : -board_w/2 - 0.4, pcb_y - 0.2, board_z0]) cube([2, board_t + 0.4, board_l]);
+            // wire notch (+x rail only), below the radio module
+            if (s > 0) translate([board_w/2 + 0.5, pcb_y - 3, notch_z]) cube([30, split_y - pcb_y + 4, 6]);
+          }
+          // wire tunnel in the back half, above the holder: 2 ribs + a cover the leads pass behind
+          // (prints from the split face up, the cover is a 5 mm bridge)
+          if (ribs) {
+            for (x = wire_x) translate([x, split_y, holder_z1 + 3]) cube([1.2, sb, band_z0 - 9 - holder_z1 - 3]);
+            translate([wire_x[0], split_y + wire_gap, holder_z1 + 3]) cube([wire_x[1] - wire_x[0] + 1.2, 1.2, band_z0 - 9 - holder_z1 - 3]);
           }
           // hatch screw boss above the opening
           translate([0, sb + 1, screw_z]) rotate([90, 0, 0]) cylinder(d = 9, h = 11);
@@ -133,7 +169,7 @@ module grip_solid() {
     for (s = [-1, 1], z = seam_screw_z) translate([s*seam_x, split_y, z]) rotate([90, 0, 0]) {
       translate([0, 0, -9]) cylinder(d = m3_pilot, h = 9.5);
       cylinder(d = m3_clear, h = 40); translate([0, 0, 8]) cylinder(d = m3_head, h = 40); }
-    // locating pins in the middle bosses: a 10 mm piece of 1.75 mm filament, 6 mm into each half
+    // locating pins in the top bosses: a 10 mm piece of 1.75 mm filament, 6 mm into each half
     for (s = [-1, 1]) translate([s*seam_x, split_y, pin_z]) rotate([90, 0, 0]) cylinder(d = pin_d, h = 12, center = true);
     // battery hatch: opening, recess for the hatch skin, screw pilot
     translate([-hatch_hw, split_y + 0.5, hz0]) cube([2*hatch_hw, sb, hz1 - hz0]);
@@ -152,7 +188,7 @@ module grip_solid() {
   }
 }
 // Print: lying on the split face (outside up), no supports.
-module half_front() { color(body_col) intersection() { grip_solid(); translate([-60, -60, -1]) cube([120, 60 + split_y, 300]); } }
+module half_front() { color(body_col) intersection() { grip_solid(ribs = false);translate([-60, -60, -1]) cube([120, 60 + split_y, 300]); } }
 // Print: lying on the split face (outside up), no supports.
 module half_back()  { color(body_col) intersection() { grip_solid(); translate([-60, split_y, -1]) cube([120, 60, 300]); } }
 
@@ -184,6 +220,12 @@ module hatch() {
     translate([0, sb + 2, screw_z]) rotate([90, 0, 0]) { cylinder(d = m3_clear, h = 10); translate([0, 0, 0.5]) cylinder(d1 = 7.5, d2 = 3.4, h = 2.05); }
   }
 }
+
+// USB-C derived
+usbc_in_y = usbc_flat_y - usbc_wall;                   // PCB outer edge sits against this wall
+usbc_pz0 = usbc_z - usbc_sock_h/2 - usbc_pcb_t;        // PCB underside
+usbc_py0 = usbc_in_y - usbc_pcb_l;                     // PCB inner edge
+usbc_scr = [0, usbc_py0 - m3_head/2 - 0.3];            // M3 x 6 screw: its head stops the PCB sliding inward
 
 // ---------- caps, band ----------
 module snap_legs(z0, z1, zb) {
@@ -217,12 +259,31 @@ module band(c = player_col) { color(c, 0.75) difference() { ext(0, band_z0, band
 module bottom_cap() {
   color(cap_col) difference() {
     union() {
-      hull() { ext(2.5, 0, 0.01); ext(4, 1.5, 2); ext(0, base_h - 0.01, 0.01); }
+      difference() {
+        hull() { ext(2.5, 0, 0.01); ext(4, 1.5, 2); ext(0, base_h - 0.01, 0.01); }
+        translate([0, 0, 3]) linear_extrude(base_h) sec(-wall - 3);
+      }
       snap_legs(base_h - 1, base_h + 8, base_h + 5);
+      if (usbc) {
+        // rails under the PCB's side edges + screw boss behind its inner edge
+        for (s = [-1, 1]) translate([s*(usbc_pcb_w/2 - 1.5) - 1.5, usbc_py0, 2]) cube([3, usbc_pcb_l, usbc_pz0 - 2]);
+        translate([usbc_scr[0], usbc_scr[1], 2]) cylinder(d = 8, h = usbc_pz0 - 2);
+      }
     }
-    translate([0, 0, 3]) linear_extrude(base_h) sec(-wall - 3);
-    translate([-6.5, pcb_y - 9, -1]) cube([13, 9.5, 10]);              // micro-USB plug opening (GUESS position)
-    translate([-3, -sb - 6, -1]) cube([6, sb + 6 + pcb_y - 4, 4]);     // cable groove to the front (right-angle plug)
+    if (usbc) {
+      // pocket for the PCB in the thick back wall (holds it at the outer end)
+      translate([-usbc_pcb_w/2 - 0.3, usbc_py0, usbc_pz0]) cube([usbc_pcb_w + 0.6, usbc_pcb_l + 0.01, usbc_pcb_t + usbc_sock_h + 0.5]);
+      // socket hole through the remaining wall
+      translate([0, usbc_in_y - 1, usbc_z]) rotate([-90, 0, 0]) hull() for (s = [-1, 1])
+        translate([s*(usbc_hole_w - usbc_hole_h)/2, 0, 0]) cylinder(d = usbc_hole_h, h = usbc_wall + 5);
+      // flat face + recess so the cable plug goes all the way in
+      translate([-usbc_plug_w/2, usbc_flat_y, usbc_z - usbc_plug_h/2]) cube([usbc_plug_w, 15, usbc_plug_h]);
+      // pilot for the M3 x 6 screw (blind, 0.8 mm floor left under it)
+      translate([usbc_scr[0], usbc_scr[1], 0.8]) cylinder(d = m3_pilot, h = 20);
+    } else {
+      translate([-6.5, pcb_y - 9, -1]) cube([13, 9.5, 10]);              // micro-USB plug opening (GUESS position)
+      translate([-3, -sb - 6, -1]) cube([6, sb + 6 + pcb_y - 4, 4]);     // cable groove to the front (right-angle plug)
+    }
     for (a = [30, 150, 270]) rotate(a) translate([sa - 7, 0, -0.01]) cylinder(d = 8.5, h = 1);   // rubber feet
   }
 }
@@ -282,7 +343,20 @@ module board_dummy(cell_out = false) {
     color("#555555") for (z = [20, 32, 44, 56]) translate([s*14.5 - 1.3, header_dir == "down" ? holder_y0 + 2 : pcb_y - 17, board_z0 + z]) cube([2.6, 15, 2.6]);
   }
 }
-module electronics(cell_out = false) { thumb_button(); top_leds(); key_parts(); board_dummy(cell_out); }
+// USB-C board + short right-angle micro-USB cable into the board's own micro-USB socket
+module usbc_parts() {
+  color("#2a2a8a") translate([-usbc_pcb_w/2, usbc_py0, usbc_pz0]) cube([usbc_pcb_w, usbc_pcb_l, usbc_pcb_t]);
+  color("#c8c8c8") translate([0, usbc_in_y + usbc_overhang, usbc_z]) rotate([90, 0, 0]) hull() for (s = [-1, 1])
+    translate([s*(usbc_sock_w - usbc_sock_h)/2, 0, 0]) cylinder(d = usbc_sock_h, h = usbc_sock_l);
+  color("#e0c060") for (i = [0:3]) translate([-3.81 + i*2.54, usbc_py0 + 1.5, usbc_pz0 + usbc_pcb_t]) cylinder(d = 1.4, h = 0.3);   // solder holes
+  color("#888888") translate([usbc_scr[0], usbc_scr[1], usbc_pz0]) cylinder(d = m3_head, h = 2.5);      // M3 x 6 head
+  // right-angle micro-USB plug (GUESS size) in the board's socket, cable to the USB-C board
+  color("#333333") translate([-5.5, pcb_y - 6, board_z0 - 1 - 9]) cube([11, 7, 9]);
+  color("#999999") translate([-3.8, pcb_y - 2.9, board_z0 - 1 - 0.5]) cube([7.6, 2.6, 1]);
+  color("#222222") for (p = [[[0, pcb_y + 1, board_z0 - 6], [0, 6, 9]], [[0, 6, 9], [0, usbc_py0 + 1.5, usbc_pz0 + 3]]])
+    hull() for (q = p) translate(q) sphere(d = 3.5, $fn = 12);
+}
+module electronics(cell_out = false) { thumb_button(); top_leds(); key_parts(); board_dummy(cell_out); if (usbc) usbc_parts(); }
 module screw_head() { color("#bbbbbb") translate([0, sb - 0.8, screw_z]) rotate([-90, 0, 0]) cylinder(d = 6, h = 1.2); }
 
 // rough adult hand for scale (palm ~85 mm wide)
@@ -326,6 +400,12 @@ else if (part == "section") {
   if (show_electronics) electronics();
 }
 else if (part == "hand") { assembly(); hand(); }
+else if (part == "usbc_section") {   // bottom cap cut through x = 0, with the USB-C parts
+  color(cap_col) render() intersection() { bottom_cap(); translate([-100, -100, -10]) cube([100, 200, 400]); }
+  color(body_col) render() intersection() { grip_solid(); translate([-100, -100, -10]) cube([100, 200, 60]); }
+  usbc_parts(); board_dummy();
+}
+else if (part == "usbc_cap") { bottom_cap(); usbc_parts(); }
 else if (part == "half_front") half_front();
 else if (part == "half_back") half_back();
 else if (part == "hatch") hatch();

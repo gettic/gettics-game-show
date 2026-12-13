@@ -115,7 +115,7 @@ class Hub:
             raise CommandError(str(e))
 
     def _apply_theme(self, g: Game) -> None:
-        theme = g.settings.get("theme", "primetime")
+        theme = g.settings.get("theme", "pixel")
         data = self.theme_info(theme)
         leds = data.get("led_colors", {})
         if isinstance(leds.get("answers"), dict):
@@ -126,8 +126,8 @@ class Hub:
 
     def theme_info(self, name: str) -> dict:
         if not quiz_mod.valid_id(name):
-            name = "primetime"
-        for n in (name, "primetime"):
+            name = "pixel"
+        for n in (name, "pixel"):
             d = self._read_json(os.path.join(self.web_dir, "themes", n, "theme.json"), None)
             if d is not None:
                 return d

@@ -19,6 +19,7 @@ import threading
 import urllib.error
 import urllib.request
 
+from . import numranges
 from . import quiz as quiz_mod
 
 API_URL = "https://api.anthropic.com/v1/messages"
@@ -31,7 +32,23 @@ MAX_ROUNDS = 8
 KEY_FILE = "anthropic.json"
 _KEY_OK = re.compile(r"^sk-ant-[A-Za-z0-9_-]{4,300}$")
 _MODEL_OK = re.compile(r"^[a-z0-9][a-z0-9.-]{2,63}$")
-TYPES = ("buzz", "choice", "truefalse")
+TYPES = ("buzz", "choice", "truefalse", "number")
+DEFAULT_TYPES = ("buzz", "choice", "truefalse")          # closest number only when asked for
+AD_TYPES = ("choice", "truefalse", "number")              # the types a final wager question can be
+# optional special rounds, after the normal rounds in this order (wager last); "count" questions each, on top of the
+# normal questions (the MAX_QUESTIONS limit counts them too). Shared with the editor through data.js.
+SPECIALS = [
+    {"id": "speed", "label": "Speed", "count": 10, "title": "Speed round",
+     "prompt": "a speed round: quick questions with short answers"},
+    {"id": "elimination", "label": "Elimination", "count": 8, "title": "Elimination",
+     "prompt": "an elimination round (players lose lives for wrong answers)"},
+    {"id": "lightning", "label": "Lightning", "count": 5, "title": "Lightning bonus",
+     "prompt": "a lightning bonus: one player answers quick questions in a row (no picture questions)"},
+    {"id": "wager", "label": "Final wager", "count": 1, "title": "Final wager",
+     "prompt": "the final wager: players bet points on one last A-D question; give it a short category "
+               "(shown while they bet, like \"Space\")"},
+]
+KINDS = ("normal",) + tuple(sp["id"] for sp in SPECIALS)
 
 # shared with the editor (tools/make_editor_files.py puts them in data.js for the copy-paste instruction)
 LEVELS = [
@@ -58,18 +75,20 @@ SCHEMA = {
     "properties": {
         "title": {"type": "string"},
         "rounds": {"type": "array", "items": {
-            "type": "object", "additionalProperties": False, "required": ["title", "questions"],
+            "type": "object", "additionalProperties": False, "required": ["title", "kind", "questions"],
             "properties": {
                 "title": {"type": "string"},
+                "kind": {"type": "string", "enum": list(KINDS)},
                 "questions": {"type": "array", "items": {
                     "type": "object", "additionalProperties": False,
-                    "required": ["type", "text", "answer", "options", "correct", "notes", "media_idea"],
+                    "required": ["type", "text", "answer", "options", "correct", "category", "notes", "media_idea"],
                     "properties": {
                         "type": {"type": "string", "enum": list(TYPES)},
                         "text": {"type": "string"},
                         "answer": {"type": "string"},
                         "options": {"type": "array", "items": {"type": "string"}},
                         "correct": {"type": "string", "enum": ["A", "B", "C", "D", "true", "false", ""]},
+                        "category": {"type": "string"},
                         "notes": {"type": "string"},
                         "media_idea": {"type": "string"},
                     }}},
@@ -78,12 +97,18 @@ SCHEMA = {
 }
 
 SYSTEM = ("You write quizzes for a live game show where players have buzzers. Answer in the given JSON shape.\n"
+          "Per round: title, and kind: normal, or the special round asked for (speed, elimination, lightning, "
+          "wager).\n"
           "Fields per question:\n"
-          "- type: buzz (players buzz in and answer out loud), choice (multiple choice), truefalse\n"
+          "- type: buzz (players buzz in and answer out loud), choice (multiple choice), truefalse, number (closest "
+          "number: players pick the range A-D the right number is in)\n"
           "- text: the question\n"
-          "- answer: buzz only, the right answer in a few words; empty for the other types\n"
-          "- options: choice only, the answer options in order A, B, C, D; empty list for the other types\n"
-          "- correct: choice: the letter of the right option; truefalse: \"true\" or \"false\"; buzz: empty\n"
+          "- answer: buzz: the right answer in a few words; number: the right number only, in digits (like 1969 or "
+          "3.5); empty for choice and truefalse\n"
+          "- options: choice only, the answer options in order A, B, C, D; empty list for the other types (the "
+          "number ranges are made automatically)\n"
+          "- correct: choice: the letter of the right option; truefalse: \"true\" or \"false\"; buzz and number: empty\n"
+          "- category: the final wager question only: a short category shown while the players bet; empty otherwise\n"
           "- notes: for the host only; media_idea: empty unless a picture or sound would help\n"
           "Rules:\n" + "\n".join("- " + r for r in QUALITY_RULES))
 
@@ -196,24 +221,44 @@ def check_options(opts) -> dict:
         rounds = int(opts.get("rounds") or 1)
     except (TypeError, ValueError):
         raise AIError("Number of questions and rounds must be numbers.")
-    if not 1 <= count <= MAX_QUESTIONS:
-        raise AIError(f"Ask for 1 to {MAX_QUESTIONS} questions at a time.")
+    given = opts.get("specials") or []
+    specials = [sp for sp in SPECIALS if isinstance(given, list) and sp["id"] in given]
+    extra = sum(sp["count"] for sp in specials)
+    if not 1 <= count <= MAX_QUESTIONS - extra:
+        raise AIError(f"The special rounds use {extra} questions, so ask for 1 to {MAX_QUESTIONS - extra}." if extra
+                      else f"Ask for 1 to {MAX_QUESTIONS} questions at a time.")
     rounds = max(1, min(rounds, MAX_ROUNDS, count))
-    types = [t for t in (opts.get("types") or []) if t in TYPES] or list(TYPES)
+    types = [t for t in TYPES if t in (opts.get("types") or [])] or list(DEFAULT_TYPES)
     level = next((lv for lv in LEVELS if lv["id"] == opts.get("level")), LEVELS[4])
     language = str(opts.get("language") or "English").strip()[:40] or "English"
-    return {"topic": topic, "count": count, "rounds": rounds, "types": types, "level": level, "language": language}
+    return {"topic": topic, "count": count, "rounds": rounds, "types": types, "level": level, "language": language,
+            "specials": specials}
 
 
-TYPE_WORDS = {"buzz": "buzz-in", "choice": "multiple choice", "truefalse": "true or false"}
+def wager_types(types) -> list[str]:
+    """The kinds a final wager question may be: the chosen A-D kinds, or multiple choice."""
+    return [t for t in AD_TYPES if t in types] or ["choice"]
+
+
+TYPE_WORDS = {"buzz": "buzz-in", "choice": "multiple choice", "truefalse": "true or false",
+              "number": "closest number"}
 
 
 def build_request(o: dict, model: str) -> dict:
+    sp = o.get("specials") or []
     user = (f"Make a quiz.\nTopic: {o['topic']}\nPlayers: {o['level']['prompt']}\n"
-            f"Language for all text (title, round titles, questions, answers, notes): {o['language']}\n"
-            f"Questions: exactly {o['count']} in total, split over {o['rounds']} round(s) with short round titles.\n"
+            f"Language for all text (title, round titles, questions, answers, notes, categories): {o['language']}\n"
+            f"Questions: exactly {o['count']} in {o['rounds']} normal round(s) (kind normal) with short round titles.\n"
             f"Kinds of questions: {', '.join(TYPE_WORDS[t] for t in o['types'])}"
             + (" (mix them)." if len(o["types"]) > 1 else " only."))
+    if sp:
+        user += "\nAfter the normal rounds, these special rounds in this order (kind = the word in brackets):"
+        for s in sp:
+            n = s["count"]
+            user += f"\n- {s['title']} ({s['id']}): exactly {n} question{'' if n == 1 else 's'}, {s['prompt']}"
+            if s["id"] == "wager":
+                user += f"; type {' or '.join(TYPE_WORDS[t] for t in wager_types(o['types']))}"
+        user += f"\nIn total exactly {o['count'] + sum(s['count'] for s in sp)} questions."
     return {"model": model, "max_tokens": MAX_TOKENS,
             "thinking": {"type": "adaptive"},
             "output_config": {"effort": "medium", "format": {"type": "json_schema", "schema": SCHEMA}},
@@ -310,16 +355,26 @@ def to_quiz(data: dict, fallback_title: str) -> tuple[dict, list[str], list[str]
                 notes = (notes + "\n" if notes else "") + "Media idea: " + idea
             q = {"id": f"ai{n}", "type": t, "text": str(a.get("text") or "").strip(), "picture": None,
                  "sound": None, "notes": notes, "points": None, "time": None}
+            category = " ".join(str(a.get("category") or "").split())
+            if category:
+                q["category"] = category
             correct = str(a.get("correct") or "").strip()
             if t == "buzz":
                 q["answer"] = str(a.get("answer") or "").strip()
+            elif t == "number":
+                ans = numranges.parse_number(str(a.get("answer") or "").strip())
+                q["answer"] = ans
+                q["ranges"] = numranges.make(ans, 4, q["id"]) if ans is not None else []
             elif t == "choice":
                 q["options"] = [str(o).strip() for o in a.get("options") or []]
                 q["correct"] = correct.upper()
             else:
                 q["correct"] = {"true": True, "false": False}.get(correct.lower(), correct)
             qs.append(q)
-        rounds.append({"title": str(r.get("title") or "").strip() or f"Round {len(rounds) + 1}", "questions": qs})
+        rnd = {"title": str(r.get("title") or "").strip() or f"Round {len(rounds) + 1}", "questions": qs}
+        if r.get("kind") in KINDS and r.get("kind") != "normal":
+            rnd["settings"] = {"round_kind": r["kind"]}
+        rounds.append(rnd)
     quiz = {"format": quiz_mod.FORMAT, "title": str(data.get("title") or "").strip() or fallback_title,
             "settings": {}, "rounds": rounds}
     norm, errors, warnings = quiz_mod.normalize(quiz)

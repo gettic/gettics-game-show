@@ -1,9 +1,9 @@
 {
   "name": "Christmas evening",
   "format": 1,
-  "about": "Evergreen velvet, gold hairlines, cranberry accent, serif titles. Bokeh lights, snow specks and glows are baked into background.png (source: bake/background.html). Sounds are shared with primetime.",
+  "about": "Evergreen velvet, gold hairlines, cranberry accent, serif titles. Bokeh lights, snow specks and glows are baked into background.jpg (source: bake/background.html). Sounds are shared with primetime.",
   "css": "theme.css",
-  "fonts": {"display": "Playfair Display", "text": "Inter", "licenses": ["fonts/playfair/OFL.txt", "fonts/inter/OFL.txt"]},
+  "fonts": {"display": "Playfair Display", "text": "Inter", "licenses": ["../_fonts/playfair/OFL.txt", "../_fonts/inter/OFL.txt"]},
   "colors": {"ink": "#fbf6ea", "muted": "#9fb5a8", "gold": "#c9a45c", "gold_light": "#ecd39a", "berry": "#b3283d", "pine": "#0a2c20"},
   "answers": {
     "A": {"color": "#d9822b", "shape": "star"},

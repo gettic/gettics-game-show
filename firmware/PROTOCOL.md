@@ -42,12 +42,18 @@ any change to part A goes through the manager to the show agent.
 
 ### A2. Finding the port and connecting
 
-- Hub radio board: **BerryBase ESP32 NodeMCU with a CP2102 USB chip -> USB VID:PID `10C4:EA60`**. This is assumed
-  from the product type and not checked on the real board.
-- On the Pi, look for `/dev/serial/by-id/usb-Silicon_Labs_CP2102*`. That ID is shared by many devices, so only
-  accept the port once a `hello` with `"role":"hub_radio"` arrives.
-  - The donated buzzer boards use a CH340 chip (`1A86:7523`). If one is plugged into the Pi, it is never used as the
-    radio.
+- Hub radio board: **BerryBase ESP32 NodeMCU with a CP2102 USB chip -> USB VID:PID `10C4:EA60`** (assumed from the
+  product type, not checked on the real board). A WROOM-32U board (build `hub_radio_ext`) often has a CH340/CH34x
+  chip instead (`1A86:7523`, or CH9102). **Both chip families are accepted for the hub radio.**
+- The Pi never picks the radio by its USB chip. It tries every USB serial port: the last port that answered as the
+  radio first, then CP210x ports, then CH34x ports, then any other. It accepts a port only once a `hello` with
+  `"role":"hub_radio"` arrives. (Code: `radio.py` list_ports and CHIP_ORDER.)
+  - The donated buzzer boards also use a CH340 chip. A buzzer plugged in to charge answers with another role, so it
+    is skipped and never used as the radio. It may restart briefly while it is probed.
+  - Flashing the radio (C1): the Pi flashes the port the running hub found the radio on (by its `hello` role),
+    CP210x or CH34x alike. Only if the hub doesn't know the port does it fall back to a CP2102 port. It never
+    flashes a CH340 port by chip alone, because a buzzer can have the same chip. A CH340 radio that doesn't answer
+    at all must be flashed by hand (docs/flashing.md).
 - Opening the port may reset the ESP32: NodeMCU boards reset on the DTR/RTS lines. That is harmless; the radio
   keeps no game state that matters.
 - **Connect / reconnect sequence (Pi side):**
@@ -82,7 +88,7 @@ radio boot, and is used by `sync`.
 | `buzzer_back` | `n`, `bid`, `mac` | Heard again after `buzzer_lost` |
 | `buzzer` | `n`, `bid`, `mac`, `fw`, `bat_pct`, `rssi`, `last_seen_ms` | One line per known buzzer, in answer to `list` |
 | `delivery` | `n`, `id` (the command's id), `acked` (list of bid), `missing` (list of bid); `acked_more` / `missing_more` (count left out) only when a list would make the line too long | After commands sent to buzzers; see A4 |
-| `range` | `n`, `bid`, `rssi`, `rssi_b`, `loss_pct` | Every 1 s during `range_test` |
+| `range` | `n`, `bid`, `rssi`, `rssi_b`, `loss_pct`, `rssi_min`, `rssi_avg` | Every 1 s during `range_test`. `rssi`/`rssi_b` = last pong; `rssi_min`/`rssi_avg` = lowest and average (rounded) of the hub's readings of this second's pongs, `null` if none came. Optional: older radios don't send them |
 | `fw` | `n`, `bid`, `state` (`accepted`, `downloading`, `done`, `failed`), `pct`, `fw`, `err` | Buzzer update progress (C2) |
 | `log` | `level` (`info`, `warn`, `error`), `msg` | Diagnostics only, never needed for the game |
 
@@ -187,7 +193,8 @@ numbers are the chain order (PINS.md) and are what goes over the radio.
 ### A5. Presses and fair timing
 
 - **Time zero of a round** = the moment the radio sends the **first** copy of `arm`.
-  - The radio resends `arm` every 20 ms until all targets confirm, and notes when it sent each copy.
+  - The radio resends `arm` every 20 ms until all targets confirm, and notes when it sent each copy: the moment
+    the copy left the radio (ESP-NOW send-done), so a copy that waited in the radio's queue doesn't shift times.
   - The buzzer measures its press, in microseconds, from the copy it received first. It stamps the time at the
     first button contact (interrupt), so resends and radio delays don't change the time.
   - The radio adds the offset of that copy, and `t_us` = time since time zero.
@@ -346,10 +353,12 @@ commands. That is acceptable for a party game; it may be added later. Firmware u
   2. **Close the game's serial port.**
   3. Run:
      ```
-     esptool --chip esp32 --port /dev/serial/by-id/usb-Silicon_Labs_CP2102<...> --baud 460800 \
+     esptool --chip esp32 --port <radio port> --baud 460800 \
              --before default_reset --after hard_reset write_flash 0x0 hub-radio-<version>.bin
      ```
-     (The binary is called `esptool.py` in older installs.) The CP2102 NodeMCU enters flash mode by itself through
+     `<radio port>` is the port the hub found the radio on (by its `hello` role), or as a fallback a
+     `/dev/serial/by-id/usb-Silicon_Labs_CP2102<...>` port. (The binary is called `esptool.py` in older installs.)
+     The CP2102 NodeMCU enters flash mode by itself through
      DTR/RTS, so no buttons are needed.
   4. Reopen the port and wait for `hello`. Check that `fw` equals the new version.
 - **If flashing fails:** keep the old image file and flash it again. The ESP32 ROM bootloader can't be broken by a

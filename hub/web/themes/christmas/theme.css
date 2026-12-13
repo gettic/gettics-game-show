@@ -1,8 +1,8 @@
 /* Theme "Christmas evening". Only looks; layout comes from /show/show.css (a few positions nudged here).
    Evergreen velvet, warm gold hairlines, cranberry accent, serif display type. Pi 3: no blur/backdrop-filter;
-   bokeh lights, snow specks and glows are baked into background.png (bake/background.html). */
-@font-face { font-family: "Playfair Display"; src: url(fonts/playfair/PlayfairDisplay-VF.ttf); font-weight: 400 900; }
-@font-face { font-family: "Inter"; src: url(fonts/inter/Inter-VF.ttf); font-weight: 100 900; }
+   bokeh lights, snow specks and glows are baked into background.jpg (bake/background.html). */
+@font-face { font-family: "Playfair Display"; src: url(../_fonts/playfair/PlayfairDisplay-VF.ttf); font-weight: 400 900; }
+@font-face { font-family: "Inter"; src: url(../_fonts/inter/Inter-VF.ttf); font-weight: 100 900; }
 
 .stage {
   --font-display: "Playfair Display", "DejaVu Serif", serif;
@@ -11,7 +11,7 @@
   --gold: #c9a45c; --gold-lt: #ecd39a; --berry: #b3283d; --pine: #0a2c20;
   --ok: #7fdc9a; --bad: #ff6b6b; --warn: #ffb020;
   --A: #d9822b; --B: #1f9fbf; --C: #b8326f; --D: #3a9a57;
-  background: #03110c url(background.png) 0 0 / 1920px 1080px no-repeat;
+  background: #03110c url(background.jpg) 0 0 / 1920px 1080px no-repeat;
   color: var(--ink); font-family: var(--font-text);
   font-variant-numeric: lining-nums;
 }

@@ -3,7 +3,7 @@
   "format": 1,
   "about": "Dark stage, sharp spotlights, metallic gold and deep blue. Expensive effects (beams, haze, glow, grain) are baked into background.jpg (source: bake/background.html); the page only draws simple layers.",
   "css": "theme.css",
-  "fonts": {"display": "Oswald", "text": "Barlow", "licenses": ["fonts/oswald/OFL.txt", "fonts/barlow/OFL.txt"]},
+  "fonts": {"display": "Oswald", "text": "Barlow", "licenses": ["../_fonts/oswald/OFL.txt", "../_fonts/barlow/OFL.txt"]},
   "colors": {
     "gold_dark": "#6b4a12", "gold": "#b98a2e", "gold_light": "#f3d58b", "gold_highlight": "#fff6dc",
     "navy": "#0a1a46", "ink": "#f4f1ea", "muted": "#8e9cc4"

@@ -24,7 +24,7 @@
     quizId: null, quiz: null, media: {}, serverMedia: [], sel: null, stage: "question",
     dirty: false, saving: false, saveErr: "", serverErrors: [], serverWarnings: [], csv: null, armed: null, toast: "",
     // the optional "Make a quiz with AI" view
-    ai: { topic: "", count: 20, rounds: 2, types: ["buzz", "choice", "truefalse"], level: "adults", language: "English",
+    ai: { topic: "", count: 20, rounds: 2, types: ["buzz", "choice", "truefalse"], specials: [], level: "adults", language: "English",
       paste: "", info: null, busy: false, err: "" },
   };
   let saveTimer = 0, armTimer = 0, toastTimer = 0, previewReady = false, previewTimer = 0;
@@ -33,8 +33,24 @@
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const clone = o => JSON.parse(JSON.stringify(o));
   const $ = sel => app.querySelector(sel);
-  const eff = key => (st.quiz && st.quiz.settings && key in st.quiz.settings ? st.quiz.settings[key] : SET[key].default);
-  const answerColors = () => ((D.themes[eff("theme")] || D.themes.primetime || {}).answers || {});
+  const quizEff = key => (st.quiz && st.quiz.settings && key in st.quiz.settings ? st.quiz.settings[key] : SET[key].default);
+  // eff(key, ri): the rule in force, with round ri's own rules on top when ri is given
+  const ownRules = ri => (ri != null && st.quiz && st.quiz.rounds[ri] && st.quiz.rounds[ri].settings) || null;
+  const eff = (key, ri) => { const o = ownRules(ri); return o && key in o && !SET[key].quiz_only ? o[key] : quizEff(key); };
+  // play(key, ri): the rule a question plays with; a speed round's own rules win (same as settings.apply_round_kind)
+  const play = (key, ri) => {
+    if (ri == null || eff("round_kind", ri) !== "speed") return eff(key, ri);
+    const secs = eff("speed_question_s", ri), pts = eff("speed_points", ri);
+    const over = { choice_time_s: secs, truefalse_time_s: secs, choice_points: "fixed", choice_fixed_points: pts, number_points: "fixed",
+      buzz_points: pts, buzz_opens: "on_show", choice_reveal: "auto", buzz_time_limit_s: eff("speed_skip_unanswered", ri) ? secs : 0 };
+    return key in over ? over[key] : eff(key, ri);
+  };
+  const takesBets = q => ["choice", "truefalse", "number"].includes(q.type);
+  const isWager = (q, ri) => ri != null && eff("round_kind", ri) === "wager" && takesBets(q);
+  // lightning bonus: one player plays the round's questions for a pot (a picture reveal plays as usual)
+  const isLightning = (q, ri) => ri != null && eff("round_kind", ri) === "lightning" && q.type !== "picture_reveal";
+  const isElim = ri => ri != null && eff("round_kind", ri) === "elimination";
+  const answerColors = () => ((D.themes[eff("theme")] || D.themes.pixel || {}).answers || {});
   const kindOf = q => (q.type === "truefalse" ? "truefalse" : (q.kind === "media" ? "media" : q.type));
   const allQuestions = () => (st.quiz ? st.quiz.rounds.flatMap((r, ri) => r.questions.map((q, qi) => ({ q, ri, qi }))) : []);
 
@@ -63,8 +79,25 @@
     if (type === "buzz") q.answer = "";
     if (type === "choice") { q.options = ["", "", "", ""]; q.correct = "A"; }
     if (type === "truefalse") q.correct = true;
+    if (type === "number") { q.answer = null; q.ranges = []; }
+    if (type === "picture_reveal") q.answer = "";
     return q;
   }
+
+  // ---------------------------------------------------------------- teams (same as settings.team_list in the hub)
+  // teamList(n): n teams' names and colors from team_names / team_colors; a missing or bad one -> the standard one
+  function teamList(n) {
+    const dn = SET.team_names.default.split(","), dc = SET.team_colors.default.split(",");
+    const names = String(quizEff("team_names") || "").split(",").map(x => x.trim().replace(/\s+/g, " ").slice(0, 24));
+    const cols = String(quizEff("team_colors") || "").split(",").map(x => x.trim());
+    return Array.from({ length: Math.min(n, 4) }, (_, i) => ({ index: i, name: names[i] || dn[i],
+      color: (/^#[0-9a-f]{6}$/i.test(cols[i] || "") ? cols[i] : dc[i]).toLowerCase() }));
+  }
+
+  // ---------------------------------------------------------------- closest number: A-D ranges (in numranges.js, same as numranges.py)
+  const { isNum, fmtNum, rangeLabel, rangeProblem, rangeIndex, makeRanges, tooPrecise, tooPreciseMsg } = window.GSBRanges;
+  // the ranges a number question plays with: its own, or (setting on) the ones the hub makes
+  const playRanges = (q, ri) => (q.ranges && q.ranges.length ? q.ranges : eff("number_auto_ranges", ri) && isNum(q.answer) ? makeRanges(q.answer, 4, q.id) : []);
   function blankQuiz() {
     return { format: 1, title: "My new quiz", settings: {}, rounds: [{ title: "Round 1", questions: [] }] };
   }
@@ -107,6 +140,15 @@
           if (o.length < 2 || o.some(x => !String(x).trim())) out.push({ msg: `${where}: fill in every answer (at least A and B)`, sel });
           if (!LETTERS.slice(0, o.length).includes(q.correct)) out.push({ msg: `${where}: pick the right answer`, sel });
         }
+        if (q.type === "number") {
+          if (!isNum(q.answer)) out.push({ msg: `${where}: type the right number`, sel });
+          else if (tooPrecise(q.answer)) out.push({ msg: `${where}: ${tooPreciseMsg(q.answer)}`, sel });
+          const rs = q.ranges || [];
+          if (!rs.length) { if (!eff("number_auto_ranges", ri)) out.push({ msg: `${where}: fill in the A-D ranges (or press "Make ranges")`, sel }); }
+          else if (rangeProblem(rs)) out.push({ msg: `${where}: ${rangeProblem(rs)}`, sel });
+          else if (isNum(q.answer) && rangeIndex(rs, q.answer) < 0) out.push({ msg: `${where}: the right number ${fmtNum(q.answer)} is in none of the ranges`, sel });
+        }
+        if (q.type === "picture_reveal" && !q.picture) out.push({ msg: `${where}: add the picture to reveal`, sel });
         for (const m of ["picture", "sound"]) {
           if (q[m] && !hasMedia(q[m])) out.push({ msg: `${where}: the ${m} file ${q[m].replace("media/", "")} is missing, add it again`, sel, warn: true });
         }
@@ -190,15 +232,54 @@
       openQuiz(r.quiz, id, null, r);
     } catch (e) { toast(e.message); }
   }
-  async function startFrom(quiz) {
-    openQuiz(quiz, null);
+  async function startFrom(quiz, media) {
+    openQuiz(quiz, null, media);
     st.dirty = true;
     renderHeader();
     if (!OFFLINE) { await save(); loadList(); }
   }
-  function fromTemplate(tid) {
+  // a template's own pictures: data: URLs in template-media/<id>.js, loaded only when the template is picked (a <script>
+  // tag, so it also works when the editor is opened from a folder on a PC) -> {path: {bytes, url}}, like a .zip's media
+  const PIC_FAIL = "Couldn't copy the template's picture. Add it in the question yourself.";
+  function loadTemplateUrls(t) {
+    const have = () => (window.GSB_TEMPLATE_MEDIA || {})[t.id];
+    if (!t.media_js || have()) return Promise.resolve(have() || {});
+    return new Promise((ok, fail) => {
+      const s = document.createElement("script");
+      s.src = t.media_js;
+      s.onload = () => (have() ? ok(have()) : fail(new Error("no pictures in " + t.media_js)));
+      s.onerror = () => fail(new Error("can't load " + t.media_js));
+      document.head.appendChild(s);
+    });
+  }
+  async function templateMedia(t) {
+    const media = {};
+    let urls = {};
+    try { urls = await loadTemplateUrls(t); } catch (e) { toast(PIC_FAIL); }
+    for (const [path, url] of Object.entries(urls)) {
+      const bin = atob(url.slice(url.indexOf(",") + 1)), bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      media[path] = { bytes, url };
+    }
+    return media;
+  }
+  async function fromTemplate(tid) {
     const t = D.templates.find(x => x.id === tid);
-    if (t) startFrom(clone(t.quiz));
+    if (!t) return;
+    const quiz = clone(t.quiz), media = await templateMedia(t);
+    if (OFFLINE || !Object.keys(media).length) return startFrom(quiz, media);
+    // on the hub: save the new quiz, then upload the template's pictures into its media folder
+    await startFrom(quiz);
+    if (!st.quizId) return;
+    try {
+      for (const [path, m] of Object.entries(media)) {
+        const r = await upload(`quiz/media?id=${encodeURIComponent(st.quizId)}&name=${encodeURIComponent(path.replace(/^media\//, ""))}`,
+          new Blob([m.bytes], { type: mimeOf(path) }));
+        if (r.path !== path) allQuestions().forEach(({ q }) => { for (const k of ["picture", "sound"]) if (q[k] === path) q[k] = r.path; });
+      }
+      await save();
+      render();
+    } catch (e) { toast(PIC_FAIL); }
   }
 
   async function importZipFile(file) {
@@ -239,7 +320,8 @@
     if (into && st.quiz) {
       for (const r of res.rounds) {
         for (const q of r.questions) q.id = newId() + "_" + Math.random().toString(36).slice(2, 5);
-        const same = st.quiz.rounds.find(x => x.title === r.title);
+        const kindOfRound = x => (x.settings && x.settings.round_kind) || "normal";
+        const same = st.quiz.rounds.find(x => x.title === r.title && kindOfRound(x) === kindOfRound(r));
         if (same) same.questions.push(...r.questions); else st.quiz.rounds.push(r);
       }
       st.csv = null; st.view = "edit"; render(); changed(true);
@@ -316,7 +398,7 @@
 
   // ---------------------------------------------------------------- preview (the real show page)
   function snapshot() {
-    const quiz = st.quiz, s = k => eff(k);
+    const quiz = st.quiz, s = k => play(k, Array.isArray(st.sel) ? st.sel[0] : null);
     const players = DEMO.map((n, i) => ({ id: i + 1, name: n, color: D.palette[i].color, color_name: D.palette[i].name,
       slot: i + 1, named: true, score: [2400, 1800, 1500, 900, 600, 0][i], connected: true }));
     const base = { v: 1, role: "show", paused: false, players, ranking: players.map(p => p.id), radio: { connected: true },
@@ -325,7 +407,7 @@
     const rounds = quiz.rounds.map(r => ({ title: r.title, questions: r.questions.length }));
     const q = selQ();
     if (!q) {
-      return Object.assign(base, { phase: "lobby",
+      return Object.assign(previewTeams(base, null, null), { phase: "lobby",
         quiz: { id: st.quizId || "draft", title: quiz.title, rounds, round_index: null, question_index: null } });
     }
     for (const m of [q.picture, q.sound]) if (m) base.media_urls[m] = mediaUrl(m);
@@ -338,13 +420,30 @@
       mode = answer ? { type: "buzz", state: "done", attempts: [{ player: 1, right: true }], skipped: false, locked_out: [] }
         : { type: "buzz", state: "open", open: true, locked_out: [], attempts: [], queue: [],
             time_left_ms: q.time ? q.time * 1000 : (s("buzz_time_limit_s") ? s("buzz_time_limit_s") * 1000 : null) };
+    } else if (q.type === "picture_reveal") {
+      // the preview shows step 3 (or the last step when there are fewer), worth what step 3 is worth
+      const steps = s("reveal_steps"), hi = q.points != null ? q.points : s("reveal_points_max");
+      const lo = q.points != null && s("reveal_points_max") ? Math.round(q.points * s("reveal_points_min") / s("reveal_points_max")) : s("reveal_points_min");
+      const step = Math.min(3, steps), now = Math.round((hi - (hi - lo) * (step - 1) / Math.max(1, steps - 1)) / 10) * 10;
+      qd.points = now;
+      const reveal = { step, steps, step_s: s("reveal_step_s"), style: s("reveal_style"), running: true, points_now: now, points_max: hi, points_min: lo };
+      mode = answer ? { type: "picture_reveal", state: "done", attempts: [{ player: 1, right: true }], skipped: false, locked_out: [], reveal }
+        : { type: "picture_reveal", state: "open", open: true, locked_out: [], attempts: [], queue: [], reveal,
+            time_left_ms: q.time ? q.time * 1000 : (s("buzz_time_limit_s") ? s("buzz_time_limit_s") * 1000 : null) };
     } else {
-      const tf = q.type === "truefalse";
-      const buttons = tf ? [s("true_button"), s("false_button")] : LETTERS.slice(0, (q.options || []).length);
-      const right = tf ? (q.correct ? s("true_button") : s("false_button")) : q.correct;
+      const tf = q.type === "truefalse", num = q.type === "number";
+      const ranges = num ? playRanges(q, ri) : null;
+      if (num) qd.options = ranges.map(rangeLabel);
+      const buttons = tf ? [s("true_button"), s("false_button")] : LETTERS.slice(0, (qd.options || []).length);
+      const ri0 = num && isNum(q.answer) ? rangeIndex(ranges, q.answer) : -1;
+      const right = tf ? (q.correct ? s("true_button") : s("false_button")) : num ? (ri0 >= 0 ? LETTERS[ri0] : null) : q.correct;
+      const near = num && ri0 >= 0 && s("number_near_points_pct") ? [ri0 - 1, ri0 + 1].filter(j => j >= 0 && j < ranges.length).map(j => LETTERS[j]) : [];
+      if (num) { qd.correct = right; qd.answer = isNum(q.answer) ? fmtNum(q.answer) : null; }
       const t = (q.time || s(tf ? "truefalse_time_s" : "choice_time_s")) * 1000;
-      const picks = [right, right, buttons[1] === right ? buttons[0] : buttons[1], right, buttons[buttons.length - 1], right];
-      const maxP = q.points != null ? q.points : (s("choice_points") === "fixed" ? s("choice_fixed_points") : s("choice_points_max"));
+      const other = buttons.find(b => b !== right && !near.includes(b)) || buttons[0];
+      const picks = [right, near[0] || right, other, right, buttons[buttons.length - 1], near[near.length - 1] || right];
+      const kind = s(num ? "number_points" : "choice_points");
+      const maxP = q.points != null ? q.points : (kind === "fixed" ? s("choice_fixed_points") : s("choice_points_max"));
       qd.points = maxP;
       mode = { type: q.type, buttons, true_button: s("true_button"), false_button: s("false_button"),
         state: answer ? "closed" : "open", answered: answer ? [1, 2, 3, 4, 5, 6] : [1, 2, 4], answered_count: answer ? 6 : 3,
@@ -352,14 +451,153 @@
       if (answer) {
         mode.split = {}; mode.results = {};
         picks.forEach((b, i) => {
+          if (!b) return;
           mode.split[b] = (mode.split[b] || 0) + 1;
-          mode.results[i + 1] = { btn: b, points: b === right ? Math.max(0, maxP - i * 40) : 0 };
+          const full = Math.max(0, maxP - i * 40);
+          mode.results[i + 1] = { btn: b, points: b === right ? full : near.includes(b) ? Math.round(full * s("number_near_points_pct") / 100 / 10) * 10 : 0 };
         });
         if (!s("show_answer_split")) delete mode.split;
+        if (num) { mode.near = near; mode.near_pct = s("number_near_points_pct"); }
       }
     }
-    return Object.assign(base, { phase: answer ? "reveal" : "question", question: qd, mode,
-      quiz: { id: st.quizId || "draft", title: quiz.title, rounds, round_index: ri, question_index: qi, round_title: quiz.rounds[ri].title } });
+    previewTeams(base, mode, s("team_choice_score"));
+    if (s("round_kind") === "speed") {          // speed round: the round clock (shown at 70 %) and the question count
+      const total = s("speed_round_s") * 1000, left = Math.round(total * 0.7);
+      base.speed = { left_ms: left, total_ms: total, count: qi + 1, over: false };
+      Object.assign(mode, { speed_left_ms: left, speed_total_ms: total });
+    }
+    if (isWager(q, ri)) previewWager(base, mode, qd, q, ri);
+    const quizInfo = { id: st.quizId || "draft", title: quiz.title, rounds, round_index: ri, question_index: qi, round_title: quiz.rounds[ri].title };
+    if (isElim(ri)) {
+      const right = q.type === "truefalse" ? (q.correct ? s("true_button") : s("false_button")) : qd.correct;
+      previewElim(base, mode, ri, answer, right);
+      if (st.stage === "winner") return Object.assign(base, { phase: "scores", question: null, mode: null, quiz: quizInfo });
+    }
+    if (isLightning(q, ri)) previewLightning(base, mode, qd, q, ri);
+    return Object.assign(base, { phase: answer ? "reveal" : "question", question: qd, mode, quiz: quizInfo });
+  }
+  // elimination: the demo players' lives (one is out), a life lost for a wrong answer, or the winner screen
+  function previewElim(snap, mode, ri, answer, right) {
+    const start = eff("lives", ri), lv = [start, Math.max(1, start - 1), start, 1, 0, Math.max(0, start - 2)];
+    const lives = {};
+    snap.players.forEach((p, i) => { lives[p.id] = lv[i]; });
+    let lost = [];
+    if (answer && mode.results) {
+      lost = Object.entries(mode.results).filter(([id, r]) => lives[id] > 0 && r.btn !== right).map(([id]) => +id);
+      lost.forEach(id => { lives[id] -= 1; });
+    }
+    const teamOfId = id => (snap.players.find(p => p.id === id) || {}).team;
+    let alive = Object.keys(lives).map(Number).filter(id => lives[id] > 0);
+    const el = { lives, start, out: [], over: false, winners: [], win_teams: [], lost_now: lost, saved: false, left: 0,
+      end: eff("elimination_end", ri), watch: eff("out_players_watch", ri), points: eff("elimination_win_points", ri), by_team: !!snap.teams };
+    if (st.stage === "winner") {                  // the last one standing: Alex (and the team Alex plays in)
+      Object.keys(lives).forEach(id => { lives[id] = +id === 1 ? Math.min(2, start) : 0; });
+      alive = [1];
+      Object.assign(el, { over: true, lost_now: [], winners: [1], win_teams: snap.teams ? [teamOfId(1)] : [] });
+    }
+    el.out = Object.keys(lives).map(Number).filter(id => lives[id] <= 0);
+    el.left = snap.teams ? new Set(alive.map(teamOfId)).size : alive.length;
+    if (el.watch && mode && mode.players_total) {
+      mode.players_total -= el.out.length;
+      if (mode.answered) { mode.answered = mode.answered.filter(id => !el.out.includes(id)); mode.answered_count = mode.answered.length; }
+    }
+    snap.elimination = el;
+  }
+  // lightning bonus: the leader (Alex, or the leading team) plays; the questions before this one were right
+  function previewLightning(snap, mode, qd, q, ri) {
+    const start = eff("lightning_start_pot", ri), qs = st.quiz.rounds[ri].questions.length;
+    const n = Math.max(1, Math.min(eff("lightning_questions", ri), qs)), k = Math.min(st.sel[1], n - 1);
+    const pick = eff("lightning_player", ri), intro = st.stage === "intro", answer = st.stage === "answer";
+    const team = snap.teams ? snap.team_ranking[0] : null, chosen = pick === "leader" || !intro;
+    const who = snap.teams ? (chosen ? snap.teams[team].members : []) : (chosen ? [1] : []);
+    let right = intro ? 0 : k, pot = right ? start * Math.pow(2, right - 1) : 0;
+    const lt = { player: !snap.teams && chosen ? 1 : null, team: snap.teams && chosen ? team : null, players: who, pot, next_pot: right ? pot * 2 : start,
+      right, asked: right, count: intro ? 1 : k + 1, questions: n, over: false, result: null, started: !intro, awarded: 0, last: null,
+      wrong: eff("lightning_wrong", ri), time_s: eff("lightning_time_s", ri), pick, ladder: [...Array(n).keys()].map(i => start * Math.pow(2, i)) };
+    snap.lightning = lt;
+    qd.points = null;
+    delete mode.team_results;
+    if (intro) {
+      mode.state = "intro";
+      Object.assign(qd, { text: "", picture: null, sound: null, options: null });
+      return;
+    }
+    const t = lt.time_s * 1000, p1 = who[0] || 1;
+    if (q.type === "buzz") {
+      if (!answer) Object.assign(mode, { state: "buzzed", winner: p1, open: false, countdown_ms: Math.round(t * 0.6), countdown_total_ms: t });
+      else mode.attempts = [{ player: p1, right: true }];
+    } else {
+      Object.assign(mode, { answered: answer ? [p1] : [], answered_count: answer ? 1 : 0, players_total: 1, time_total_ms: t, time_left_ms: answer ? 0 : Math.round(t * 0.6) });
+      if (answer) {
+        const btn = q.type === "truefalse" ? (q.correct ? play("true_button", ri) : play("false_button", ri)) : qd.correct;
+        mode.results = { [p1]: { btn, right: true, points: 0 } };
+        mode.split = Object.fromEntries((mode.buttons || []).map(b => [b, b === btn ? 1 : 0]));
+      }
+    }
+    if (answer) {
+      lt.right = right + 1; lt.asked = lt.right; lt.pot = right ? pot * 2 : start; lt.next_pot = lt.pot * 2;
+      if (lt.right >= n) Object.assign(lt, { over: true, result: "won", awarded: lt.pot });
+    }
+  }
+  // final wager: the demo players' bets (A-D cycle), the bet screen on the "Bets" stage, +/- the bet at the reveal
+  function wagerSteps(ri) {
+    const v = String(eff("wager_steps", ri)).replace(/[\s%]/g, "").split(",").filter(x => x !== "").map(Number);
+    return v.length >= 2 && v.length <= 4 && v.every(x => Number.isInteger(x) && x >= 1 && x <= 100) ? v : SET.wager_steps.default.split(",").map(Number);
+  }
+  function previewWager(snap, mode, qd, q, ri) {
+    const steps = wagerSteps(ri), byTeam = !!snap.teams && eff("wager_teams", ri) === "team";
+    const letters = LETTERS.slice(0, steps.length), cyc = ["D", "B", "C", "A", "B", "D"].map(b => (letters.includes(b) ? b : letters[0]));
+    const keys = byTeam ? snap.teams.map(t => t.index) : snap.players.map(p => p.id);
+    const scoreOf = k => (byTeam ? snap.teams[k].score : snap.players.find(p => p.id === k).score);
+    const stakes = {};
+    keys.forEach((k, i) => { const b = cyc[i % cyc.length], pct = steps[LETTERS.indexOf(b)]; stakes[k] = { btn: b, pct, points: Math.round(scoreOf(k) * pct / 100) }; });
+    const cat = String(q.category || "").trim() || st.quiz.rounds[ri].title;
+    const betting = st.stage === "bets";
+    mode.wager = { phase: betting ? "betting" : st.stage === "answer" ? "done" : "question", steps, by_team: byTeam, category: cat,
+      bet_count: Math.max(1, keys.length - 1), bet_total: keys.length, betted: keys.slice(0, Math.max(1, keys.length - 1)), no_bet: eff("wager_no_bet", ri) };
+    qd.points = null;
+    if (betting) {
+      const t = eff("wager_bet_time_s", ri) * 1000;
+      Object.assign(mode, { state: "betting", open: true, buttons: letters, answered: [], answered_count: 0, time_left_ms: Math.round(t * 0.6), time_total_ms: t });
+      Object.assign(qd, { text: "", picture: null, sound: null, options: null });
+      return;
+    }
+    if (st.stage !== "answer" || !mode.results) return;
+    mode.wager.stakes = stakes;
+    const right = q.type === "truefalse" ? (q.correct ? play("true_button", ri) : play("false_button", ri)) : qd.correct;
+    if (byTeam) {
+      mode.team_results = {}; mode.team_score_way = "wager";
+      for (const t of snap.teams) {
+        const first = t.members.find(id => mode.results[id]), ok = first != null && mode.results[first].btn === right;
+        mode.team_results[t.index] = ok ? stakes[t.index].points : -stakes[t.index].points;
+      }
+      for (const r of Object.values(mode.results)) r.points = 0;
+    } else {
+      for (const [id, r] of Object.entries(mode.results)) r.points = r.btn === right ? stakes[id].points : -stakes[id].points;
+    }
+  }
+
+  // teams on: the demo players take turns into the teams (as the hub fills the smallest team), team scores = sums
+  function previewTeams(snap, mode, way) {
+    const n = quizEff("teams");
+    if (!(n >= 2)) return snap;
+    const teams = teamList(n);
+    snap.players.forEach((p, i) => { p.team = i % teams.length; });
+    snap.teams = teams.map(t => {
+      const members = snap.players.filter(p => p.team === t.index).map(p => p.id);
+      return Object.assign(t, { members, score: snap.players.filter(p => p.team === t.index).reduce((a, p) => a + p.score, 0) });
+    });
+    snap.team_ranking = snap.teams.slice().sort((a, b) => b.score - a.score || a.index - b.index).map(t => t.index);
+    snap.team_pick = quizEff("team_pick");
+    if (mode && mode.results) {
+      mode.team_results = {}; mode.team_score_way = way;
+      for (const t of snap.teams) {
+        const pts = t.members.map(id => (mode.results[id] || {}).points || 0);
+        mode.team_results[t.index] = !pts.length ? 0 : way === "best" ? Math.max(...pts)
+          : way === "average" ? Math.round(pts.reduce((a, b) => a + b, 0) / pts.length / 10) * 10 : pts.reduce((a, b) => a + b, 0);
+      }
+    }
+    return snap;
   }
   function pushPreview() {
     clearTimeout(previewTimer);
@@ -449,6 +687,8 @@
     const opt = (v, label, cur) => `<option value="${esc(v)}"${String(v) === String(cur) ? " selected" : ""}>${esc(label)}</option>`;
     const nums = (max, cur) => Array.from({ length: max }, (_, i) => opt(i + 1, i + 1, cur)).join("");
     const chip = (t, label) => `<button class="chip ${a.types.includes(t) ? "on" : ""}" data-act="ai-type" data-v="${t}">${label}</button>`;
+    const extra = GSBAI.extraCount(a, ai), maxCount = ai.max_questions - extra;
+    const spChip = s => `<button class="chip ${a.specials.includes(s.id) ? "on" : ""}" data-act="ai-special" data-v="${s.id}">${esc(s.label)} +${s.count}</button>`;
     let auto;
     if (OFFLINE) auto = '<div class="sub">Making it automatically works in the editor on the hub.</div>';
     else if (!a.info) auto = '<div class="sub">Checking&hellip;</div>';
@@ -462,12 +702,14 @@
         <div><span class="step">1</span><b>What should the quiz be about?</b></div>
         <label class="field"><span>Topic</span><input data-ai="topic" value="${esc(a.topic)}" placeholder="For example: retro video games from the 80s and 90s" maxlength="300"></label>
         <div class="row3f">
-          <label class="field"><span>Questions</span><select data-ai="count">${nums(ai.max_questions, a.count)}</select></label>
+          <label class="field"><span>Questions${extra ? " (normal rounds)" : ""}</span><select data-ai="count">${nums(maxCount, a.count)}</select></label>
           <label class="field"><span>Rounds</span><select data-ai="rounds">${nums(ai.max_rounds, a.rounds)}</select></label>
           <label class="field"><span>Language</span><select data-ai="language">${ai.languages.map(l => opt(l, l, a.language)).join("")}</select></label>
         </div>
         <label class="field"><span>Players</span><select data-ai="level">${ai.levels.map(l => opt(l.id, l.label, a.level)).join("")}</select></label>
-        <div class="field"><span>Kinds of questions</span><div class="chips">${chip("buzz", "Buzz-in")}${chip("choice", "Multiple choice")}${chip("truefalse", "True / false")}</div></div>
+        <div class="field"><span>Kinds of questions</span><div class="chips">${chip("buzz", "Buzz-in")}${chip("choice", "Multiple choice")}${chip("truefalse", "True / false")}${chip("number", "Closest number")}</div></div>
+        <div class="field"><span>Special rounds (optional, after the normal rounds)</span><div class="chips">${ai.specials.map(spChip).join("")}</div>
+          ${extra ? `<div class="sub">${a.count} + ${extra} in special rounds = ${a.count + extra} questions (${ai.max_questions} at most)</div>` : ""}</div>
         <div class="card auto"><b>Or make it automatically</b>${auto}<div class="err" style="text-align:left">${esc(a.err)}</div></div>
       </div>
       <div class="card">
@@ -511,7 +753,7 @@
     if (!a.topic.trim()) { a.err = "Write a topic first."; return render(); }
     a.busy = true; a.err = ""; render();
     try {
-      const r = await api("ai/make", { topic: a.topic, count: a.count, rounds: a.rounds, types: a.types, level: a.level, language: a.language });
+      const r = await api("ai/make", { topic: a.topic, count: a.count, rounds: a.rounds, types: a.types, specials: a.specials, level: a.level, language: a.language });
       a.busy = false;
       await startFrom(r.quiz);
       let msg = `Made ${r.count} question${r.count === 1 ? "" : "s"}`;
@@ -536,6 +778,8 @@
     }
     const media = r.rounds.flatMap(x => x.questions).filter(q => q.picture || q.sound).length;
     if (media) h += `<div class="card sub">${media} question(s) name a picture or sound file. Add those files in the editor after the import.</div>`;
+    const special = r.rounds.filter(x => x.settings && x.settings.round_kind);
+    if (special.length) h += `<div class="card sub">Special rounds: ${special.map(x => `${esc(x.title)} (${esc({ speed: "speed round", wager: "final wager", elimination: "elimination", lightning: "lightning bonus" }[x.settings.round_kind] || x.settings.round_kind)})`).join(", ")}. Their rules can be changed in each round's panel.</div>`;
     h += `<div class="row2">${r.count ? `<button class="btn primary big" data-act="csv-new">Make a new quiz from it</button>` : ""}
       ${r.count && st.quiz ? `<button class="btn big" data-act="csv-add">Add to "${esc(st.quiz.title)}"</button>` : ""}</div>
       <button class="btn ghost" data-act="home">Cancel</button></main>`;
@@ -547,10 +791,10 @@
     if (!el) return;
     const probs = problems();
     const bad = new Set(probs.filter(p => Array.isArray(p.sel)).map(p => p.sel.join(",")));
-    const icon = { buzz: "&#9889;", choice: "ABCD", truefalse: "T/F", media: "&#127912;" };
+    const icon = { buzz: "&#9889;", choice: "ABCD", truefalse: "T/F", media: "&#127912;", number: "123", picture_reveal: "&#9638;" };
     let h = `<button class="nav ${st.sel === "settings" ? "on" : ""}" data-act="sel" data-sel="settings"><b>&#9881; Quiz settings</b><small>Name, points, timers, rules</small></button>`;
     st.quiz.rounds.forEach((r, ri) => {
-      h += `<div class="rnd"><button class="nav rhead ${Array.isArray(st.sel) && st.sel[0] === ri && st.sel[1] === -1 ? "on" : ""}" data-act="sel" data-sel="${ri},-1">${esc(r.title || "Round " + (ri + 1))}</button>`;
+      h += `<div class="rnd"><button class="nav rhead ${Array.isArray(st.sel) && st.sel[0] === ri && st.sel[1] === -1 ? "on" : ""}" data-act="sel" data-sel="${ri},-1">${esc(r.title || "Round " + (ri + 1))}${{ speed: " <small>&middot; speed round</small>", wager: " <small>&middot; final wager</small>", elimination: " <small>&middot; elimination</small>", lightning: " <small>&middot; lightning bonus</small>" }[eff("round_kind", ri)] || ""}</button>`;
       r.questions.forEach((q, qi) => {
         const on = Array.isArray(st.sel) && st.sel[0] === ri && st.sel[1] === qi;
         h += `<button class="nav q ${on ? "on" : ""}" data-act="sel" data-sel="${ri},${qi}"><span class="ic">${icon[kindOf(q)]}</span>
@@ -566,8 +810,14 @@
     const pb = document.getElementById("probs"), sb = document.getElementById("stage-btns");
     if (!pb) return;
     const q = selQ();
-    sb.innerHTML = q ? `<button class="sbtn ${st.stage === "question" ? "primary" : ""}" data-act="stage" data-v="question">Question</button>
-      <button class="sbtn ${st.stage === "answer" ? "primary" : ""}" data-act="stage" data-v="answer">Answer shown</button>` : "";
+    if (st.stage === "bets" && !(q && isWager(q, st.sel[0]))) st.stage = "question";
+    if (st.stage === "intro" && !(q && isLightning(q, st.sel[0]))) st.stage = "question";
+    if (st.stage === "winner" && !(q && isElim(st.sel[0]))) st.stage = "question";
+    const stBtn = (v, label) => `<button class="sbtn ${st.stage === v ? "primary" : ""}" data-act="stage" data-v="${v}">${label}</button>`;
+    sb.innerHTML = q ? (isWager(q, st.sel[0]) ? stBtn("bets", "Bets") : "") + (isLightning(q, st.sel[0]) ? stBtn("intro", "Who plays") : "") +
+      `<button class="sbtn ${st.stage === "question" ? "primary" : ""}" data-act="stage" data-v="question">Question</button>
+      <button class="sbtn ${st.stage === "answer" ? "primary" : ""}" data-act="stage" data-v="answer">Answer shown</button>` +
+      (isElim(st.sel[0]) ? stBtn("winner", "Last one standing") : "") : "";
     const list = problems().map(p => ({ ...p, cls: p.warn ? "warn" : "bad" }));
     for (const e of st.serverErrors) if (!list.length) list.push({ msg: e, cls: "bad" });
     for (const w of st.serverWarnings) if (!/is missing/.test(w)) list.push({ msg: w, cls: "warn" });
@@ -588,9 +838,13 @@
   }
 
   function roundForm() {
-    const ri = st.sel[0], r = st.quiz.rounds[ri];
+    const ri = st.sel[0], r = st.quiz.rounds[ri], own = Object.keys(r.settings || {}).filter(k => SET[k] && !SET[k].round_only).length;
     return `<h2>Round ${ri + 1}</h2><label class="field"><span>Round name</span><small>Shown on the big screen at the top.</small>
       <input data-bind="round-title" value="${esc(r.title)}" maxlength="60"></label>
+      ${kindCard(ri)}
+      <details class="more" ${own ? "open" : ""}><summary>Rules for this round${own ? ` (${own} changed)` : " (optional)"}</summary>
+      <div class="sub">Change a rule for this round only, for example more points or a shorter countdown. Everything else follows the Quiz settings.</div>
+      ${settingGroups(ri)}</details>
       <div class="row3"><button class="btn" data-act="rmove" data-d="-1" ${ri === 0 ? "disabled" : ""}>&#8593; Move up</button>
       <button class="btn" data-act="rmove" data-d="1" ${ri === st.quiz.rounds.length - 1 ? "disabled" : ""}>&#8595; Move down</button>
       ${st.armed === "rdel" ? `<button class="btn confirm" data-act="rdel">Tap again: delete round and ${r.questions.length} questions</button>`
@@ -605,7 +859,8 @@
       <button class="sbtn" data-act="qdup">Copy</button>${st.armed === "qdel" ? '<button class="sbtn confirm" data-act="qdel">Tap again to delete</button>' : '<button class="sbtn ghost" data-act="arm" data-key="qdel">Delete</button>'}</span></div>
       <div class="field"><span>What kind of question?</span></div>
       <div class="tiles">${tile("buzz", "&#9889; Buzz-in", "First to buzz answers out loud")}${tile("choice", "Multiple choice", "A B C D with the side buttons")}
-      ${tile("media", "&#127912; Picture / sound", "Show a picture or play a clip")}${tile("truefalse", "True / false", "Two side buttons")}</div>`;
+      ${tile("media", "&#127912; Picture / sound", "Show a picture or play a clip")}${tile("truefalse", "True / false", "Two side buttons")}
+      ${tile("number", "Closest number", "A-D are ranges; next to the right one also scores")}${tile("picture_reveal", "&#9638; Picture reveal", "Gets clearer; buzz early for more points")}</div>`;
     if (k === "media") {
       h += `<div class="field"><span>How do players answer?</span></div><div class="seg big">
         <button class="sbtn ${q.type === "buzz" ? "primary" : ""}" data-act="mtype" data-v="buzz">Buzz in and say it</button>
@@ -626,22 +881,75 @@
             ${q.options.length > 2 && i === q.options.length - 1 ? `<button class="sbtn ghost" data-act="optdel" title="Remove answer ${L}">&#10005;</button>` : ""}</div>`;
         }).join("") + "</div>" +
         (q.options.length < 4 ? `<button class="btn ghost" data-act="optadd" style="max-width:280px">+ Add answer ${LETTERS[q.options.length]}</button>` : "");
+    } else if (q.type === "picture_reveal") {
+      h += `<div class="field"><span>The picture</span><small>It starts hard to see and gets clearer every ${esc(eff("reveal_step_s", ri))} s (${esc(eff("reveal_steps", ri))} steps). The screen shows it sharp after the reveal.</small></div>${mediaBlock(q)}
+        <label class="field"><span>The answer</span><small>The host sees it on the phone; the screen shows it after the reveal.</small>
+        <input data-bind="answer" value="${esc(q.answer || "")}" maxlength="120" placeholder="The right answer"></label>`;
+    } else if (q.type === "number") {
+      const rs = q.ranges || [], colors2 = answerColors(), auto = !rs.length && eff("number_auto_ranges", ri);
+      const idx = isNum(q.answer) && rs.length && !rangeProblem(rs) ? rangeIndex(rs, q.answer) : -1;
+      const val = v => (v == null ? "" : esc(v));
+      h += `<label class="field"><span>The right number</span><small>The screen shows it big after the reveal.</small>
+        <input data-bind="numanswer" type="number" step="any" inputmode="decimal" value="${isNum(q.answer) ? esc(q.answer) : ""}" placeholder="For example 146"></label>
+        <div class="field"><span>The ranges (A-D)</span><small>Lowest first. Empty "from" on the first = "… or less"; empty "to" on the last = "… or more".
+        A range next to the right one scores ${esc(eff("number_near_points_pct", ri))} % (change it in Quiz settings).</small></div><div class="opts">` +
+        rs.map((r, i) => {
+          const L = LETTERS[i], c = (colors2[L] || {}).color || "#888";
+          return `<div class="optrow rangerow ${idx === i ? "right" : ""}"><span class="letter" style="background:${esc(c)}">${L}</span>
+            <input data-bind="rfrom" data-i="${i}" type="number" step="any" inputmode="decimal" value="${val(r.from)}" placeholder="${i === 0 ? "no lowest" : "from"}" aria-label="Range ${L} from">
+            <span class="dash">to</span>
+            <input data-bind="rto" data-i="${i}" type="number" step="any" inputmode="decimal" value="${val(r.to)}" placeholder="${i === rs.length - 1 ? "no highest" : "to"}" aria-label="Range ${L} to">
+            <span class="rlabel">${idx === i ? "&#10003; Right" : ""}</span>
+            ${rs.length > 2 && i === rs.length - 1 ? `<button class="sbtn ghost" data-act="rangedel" title="Remove range ${L}">&#10005;</button>` : '<span class="rph"></span>'}</div>`;
+        }).join("") + "</div>" +
+        `<div class="row2" style="max-width:560px">${rs.length < 4 ? `<button class="btn ghost" data-act="rangeadd">+ Add range ${LETTERS[rs.length]}</button>` : ""}
+          <button class="btn" data-act="mkranges" ${isNum(q.answer) ? "" : "disabled"}>Make ranges</button></div>
+        <small class="sub">${auto ? "No ranges yet: the hub makes them when the question starts (Quiz settings). " : ""}"Make ranges" makes 4 even ranges around the right number, with the right range in a random place.</small>`;
     } else if (q.type === "truefalse") {
-      h += `<div class="field"><span>The right answer is</span><small>TRUE = button ${esc(eff("true_button"))}, FALSE = button ${esc(eff("false_button"))} (change it in Quiz settings).</small></div>
+      h += `<div class="field"><span>The right answer is</span><small>TRUE = button ${esc(eff("true_button", ri))}, FALSE = button ${esc(eff("false_button", ri))} (change it in Quiz settings).</small></div>
         <div class="row2 tf"><button class="btn big ${q.correct === true ? "ok" : ""}" data-act="tf" data-v="1">${q.correct === true ? "&#10003; " : ""}TRUE</button>
         <button class="btn big ${q.correct === false ? "ok" : ""}" data-act="tf" data-v="0">${q.correct === false ? "&#10003; " : ""}FALSE</button></div>`;
     }
-    if (k !== "media") {
+    if (k !== "media" && q.type !== "picture_reveal") {
       h += `<details class="more" ${q.picture || q.sound ? "open" : ""}><summary>Add a picture or sound (optional)</summary>${mediaBlock(q)}</details>`;
     }
-    const tKey = q.type === "buzz" ? "buzz_time_limit_s" : q.type === "truefalse" ? "truefalse_time_s" : "choice_time_s";
-    const pDef = q.type === "buzz" ? eff("buzz_points") : eff("choice_points") === "fixed" ? eff("choice_fixed_points") : eff("choice_points_max");
-    const tDef = eff(tKey);
+    const kind = eff("round_kind", ri);
+    if (isWager(q, ri)) {
+      h += `<label class="field"><span>Category (final wager)</span><small>Shown while the players bet, before the question. Empty = the round name (${esc(st.quiz.rounds[ri].title)}).</small>
+        <input data-bind="category" value="${esc(q.category || "")}" maxlength="40" placeholder="${esc(st.quiz.rounds[ri].title)}"></label>`;
+    } else if (kind === "wager") {
+      h += `<div class="card sub">This round is a final wager, but only A-D questions take bets. This one plays as a normal question.</div>`;
+    }
+    if (kind === "speed") {
+      h += `<label class="field"><span>Note for the host</span><small>Only the host sees this (e.g. "also accept ...").</small>
+        <input data-bind="notes" value="${esc(q.notes || "")}" maxlength="200"></label>
+        <div class="card sub">Speed round: every question has ${esc(eff("speed_question_s", ri))} s and is worth ${esc(eff("speed_points", ri))} points (change it in the round's panel).</div>`;
+      return h;
+    }
+    if (kind === "lightning" && isLightning(q, ri)) {
+      h += `<label class="field"><span>Note for the host</span><small>Only the host sees this (e.g. "also accept ...").</small>
+        <input data-bind="notes" value="${esc(q.notes || "")}" maxlength="200"></label>
+        <div class="card sub">Lightning bonus: one player answers, ${esc(eff("lightning_time_s", ri))} s per question${q.type === "buzz" ? " (out loud; the host judges)" : ""}. The pot counts, not points (change it in the round's panel).</div>`;
+      return h;
+    }
+    if (kind === "lightning") {
+      h += `<div class="card sub">This round is a lightning bonus, but a picture reveal can't be played by one player. This one plays as usual for everyone.</div>`;
+    }
+    if (kind === "elimination") {
+      h += `<div class="card sub">Elimination round: a wrong answer costs a life${eff("lose_life_on", ri) === "wrong_or_no_answer" && takesBets(q) ? " (no answer too)" : ""}. Everyone starts with ${esc(eff("lives", ri))}.</div>`;
+    }
+    const buzzy = q.type === "buzz" || q.type === "picture_reveal";
+    const tKey = buzzy ? "buzz_time_limit_s" : q.type === "truefalse" ? "truefalse_time_s" : "choice_time_s";
+    const pKind = eff(q.type === "number" ? "number_points" : "choice_points", ri);
+    const pDef = q.type === "buzz" ? eff("buzz_points", ri) : q.type === "picture_reveal" ? eff("reveal_points_max", ri)
+      : pKind === "fixed" ? eff("choice_fixed_points", ri) : eff("choice_points_max", ri);
+    const tDef = eff(tKey, ri);
     h += `<label class="field"><span>Note for the host</span><small>Only the host sees this (e.g. "also accept ...").</small>
       <input data-bind="notes" value="${esc(q.notes || "")}" maxlength="200"></label>
-      <div class="row2"><label class="field"><span>Points</span><small>Empty = quiz setting (${esc(pDef)}).</small>
-        <input data-bind="points" type="number" min="0" inputmode="numeric" value="${q.points == null ? "" : esc(q.points)}" placeholder="${esc(pDef)}"></label>
-      <label class="field"><span>${q.type === "buzz" ? "Time to buzz in (seconds)" : "Answer time (seconds)"}</span><small>Empty = quiz setting (${tDef ? esc(tDef) + " s" : "no limit"}).</small>
+      <div class="row2">${isWager(q, ri) ? '<div class="field"><span>Points</span><small>In a final wager the points are the bets.</small></div>'
+        : `<label class="field"><span>Points</span><small>Empty = quiz setting (${esc(pDef)}).</small>
+        <input data-bind="points" type="number" min="0" inputmode="numeric" value="${q.points == null ? "" : esc(q.points)}" placeholder="${esc(pDef)}"></label>`}
+      <label class="field"><span>${buzzy ? "Time to buzz in (seconds)" : "Answer time (seconds)"}</span><small>Empty = quiz setting (${tDef ? esc(tDef) + " s" : "no limit"}).</small>
         <input data-bind="time" type="number" min="0" inputmode="numeric" value="${q.time == null ? "" : esc(q.time)}" placeholder="${tDef ? esc(tDef) : "no limit"}"></label></div>`;
     return h;
   }
@@ -657,22 +965,53 @@
   }
 
   function settingsForm() {
-    const groups = {};
-    for (const s of D.settings) (groups[s.group] = groups[s.group] || []).push(s);
-    let h = `<h2>Quiz settings</h2><label class="field"><span>Quiz name</span><input data-bind="title" value="${esc(st.quiz.title)}" maxlength="80"></label>
-      <div class="sub">These rules are used for every question unless a question says otherwise. <span class="chg">Changed</span> marks a setting that is not the standard one.</div>`;
+    return `<h2>Quiz settings</h2><label class="field"><span>Quiz name</span><input data-bind="title" value="${esc(st.quiz.title)}" maxlength="80"></label>
+      <div class="sub">These rules are used for every question unless a round or a question says otherwise. <span class="chg">Changed</span> marks a setting that is not the standard one.</div>` + settingGroups(null);
+  }
+
+  // One settings row, for the whole quiz (ri null) or for one round's own rules (ri = round index).
+  function settingRow(s, ri) {
+    const round = ri != null, own = ownRules(ri) || {}, rAttr = round ? ` data-r="${ri}"` : "";
+    const v = eff(s.key, ri);
+    const changedMark = round ? s.key in own
+      : st.quiz.settings && s.key in st.quiz.settings && st.quiz.settings[s.key] !== s.default;
+    let ctl;
+    if (s.kind === "bool") ctl = `<button class="switch ${v ? "on" : ""}" data-act="setbool" data-key="${s.key}"${rAttr} role="switch" aria-checked="${v}"><i></i>${v ? "On" : "Off"}</button>`;
+    else if (s.kind === "choice") ctl = `<select data-set="${s.key}"${rAttr}>${s.choices.map(c => `<option value="${esc(c.value)}" ${c.value === v ? "selected" : ""}>${esc(c.label)}</option>`).join("")}</select>`;
+    else if (s.key === "team_colors") ctl = `<span class="tcolors">${teamList(4).map((t, i) => `<input type="color" data-tcolor="${i}" value="${esc(t.color)}" title="${esc(t.name)}" aria-label="${esc(t.name)}">`).join("")}</span>`;
+    else if (s.key === "theme") ctl =`<select data-set="theme">${Object.entries(D.themes).map(([k, t]) => `<option value="${esc(k)}" ${k === v ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select>`;
+    else if (s.kind === "int") ctl = `<input type="number" data-set="${s.key}"${rAttr} value="${esc(v)}" ${s.min != null ? `min="${s.min}"` : ""} ${s.max != null ? `max="${s.max}"` : ""}>`;
+    else ctl = `<input data-set="${s.key}"${rAttr} value="${esc(v)}">`;
+    const mark = !round ? `<span class="chg">Changed</span> <button class="link" data-act="setreset" data-key="${s.key}">back to standard</button>`
+      : s.round_only ? `<span class="chg">Changed</span> <button class="link" data-act="setreset" data-key="${s.key}"${rAttr}>back to standard</button>`
+      : `<span class="chg">This round</span> <button class="link" data-act="setreset" data-key="${s.key}"${rAttr}>back to the quiz setting</button>`;
+    return `<div class="srow"><div class="sl">${esc(s.label)} ${changedMark ? mark : ""}
+      ${s.help ? `<small>${esc(s.help)}</small>` : ""}</div><div class="sc">${ctl}</div></div>`;
+  }
+
+  // The kind of round (normal / speed / final wager) and the rules of that kind, at the top of the round's panel.
+  const KIND_GROUP = { speed: "Speed round", wager: "Final wager", elimination: "Elimination", lightning: "Lightning bonus" };
+  const KIND_INFO = {
+    normal: "Questions one at a time; the host moves the show on.",
+    elimination: "Everyone starts with lives. A wrong answer costs a life; at 0 a player is out. The last one standing wins (or the most lives left after the round). Points count as usual.",
+    lightning: "One player (or team) plays alone: the leader, or the one the host picks. Each right answer doubles the pot; a wrong answer or no answer ends the bonus.",
+    speed: "One clock for the whole round. Short questions, fixed points; after each one the answer shows briefly and the next comes by itself. When the clock runs out, the round ends.",
+    wager: "Before each A-D question, players see the category and bet points with A-D. Right wins the bet; wrong or no answer loses it. Buzz-in questions play as usual.",
+  };
+  function kindCard(ri) {
+    const kind = eff("round_kind", ri), g = KIND_GROUP[kind];
+    const rows = g ? D.settings.filter(s => s.group === g && !(kind === "wager" && s.key === "wager_teams" && !(quizEff("teams") >= 2))) : [];
+    return `<div class="card sgroup kindcard"><div class="lbl">Kind of round</div>${settingRow(SET.round_kind, ri)}
+      <div class="sub">${esc(KIND_INFO[kind] || "")}</div>${rows.map(s => settingRow(s, ri)).join("")}</div>`;
+  }
+
+  // The settings groups, for the whole quiz (ri null) or for one round's own rules (ri = round index).
+  function settingGroups(ri) {
+    const groups = {}, round = ri != null;
+    for (const s of D.settings) if (!(round && s.quiz_only) && !s.round_only) (groups[s.group] = groups[s.group] || []).push(s);
+    let h = "";
     for (const [g, list] of Object.entries(groups)) {
-      const row = s => {
-        const v = eff(s.key), changedMark = st.quiz.settings && s.key in st.quiz.settings && st.quiz.settings[s.key] !== s.default;
-        let ctl;
-        if (s.kind === "bool") ctl = `<button class="switch ${v ? "on" : ""}" data-act="setbool" data-key="${s.key}" role="switch" aria-checked="${v}"><i></i>${v ? "On" : "Off"}</button>`;
-        else if (s.kind === "choice") ctl = `<select data-set="${s.key}">${s.choices.map(c => `<option value="${esc(c.value)}" ${c.value === v ? "selected" : ""}>${esc(c.label)}</option>`).join("")}</select>`;
-        else if (s.key === "theme") ctl = `<select data-set="theme">${Object.entries(D.themes).map(([k, t]) => `<option value="${esc(k)}" ${k === v ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select>`;
-        else if (s.kind === "int") ctl = `<input type="number" data-set="${s.key}" value="${esc(v)}" ${s.min != null ? `min="${s.min}"` : ""} ${s.max != null ? `max="${s.max}"` : ""}>`;
-        else ctl = `<input data-set="${s.key}" value="${esc(v)}">`;
-        return `<div class="srow"><div class="sl">${esc(s.label)} ${changedMark ? `<span class="chg">Changed</span> <button class="link" data-act="setreset" data-key="${s.key}">back to standard</button>` : ""}
-          ${s.help ? `<small>${esc(s.help)}</small>` : ""}</div><div class="sc">${ctl}</div></div>`;
-      };
+      const row = s => settingRow(s, ri);
       const basic = list.filter(s => !s.advanced), adv = list.filter(s => s.advanced);
       h += `<div class="card sgroup"><div class="lbl">${esc(g)}</div>${basic.map(row).join("")}
         ${adv.length ? `<details><summary class="sub">Advanced</summary>${adv.map(row).join("")}</details>` : ""}</div>`;
@@ -681,7 +1020,7 @@
   }
 
   // ---------------------------------------------------------------- input
-  function setSetting(key, value) {
+  function setSetting(key, value, ri) {
     const s = SET[key];
     if (s.kind === "int") {
       value = parseInt(value, 10);
@@ -689,28 +1028,50 @@
       if (s.min != null) value = Math.max(s.min, value);
       if (s.max != null) value = Math.min(s.max, value);
     }
+    if (ri != null) {                    // a round's own rule: stored only while it differs from the quiz setting
+      const r = st.quiz.rounds[ri];
+      r.settings = r.settings || {};
+      if (value === quizEff(key)) delete r.settings[key]; else r.settings[key] = value;
+      if (!Object.keys(r.settings).length) delete r.settings;
+      return;
+    }
     if (value === s.default) delete st.quiz.settings[key]; else st.quiz.settings[key] = value;
   }
+  function resetSetting(key, ri) {
+    if (ri == null) { delete st.quiz.settings[key]; return; }
+    const r = st.quiz.rounds[ri];
+    if (r.settings) { delete r.settings[key]; if (!Object.keys(r.settings).length) delete r.settings; }
+  }
+  const roundOf = el => (el.dataset.r != null && el.dataset.r !== "" ? +el.dataset.r : null);
 
   app.addEventListener("input", e => {
     const t = e.target, b = t.dataset.bind, q = selQ();
     if (t.dataset.ai) {                  // the AI view: keep the instruction up to date without redrawing (focus stays)
       const k = t.dataset.ai;
       st.ai[k] = k === "count" || k === "rounds" ? +t.value : t.value;
+      if (k === "count" && GSBAI.extraCount(st.ai, D.ai)) return render();     // the "x + y = z questions" line
       if (k !== "paste") aiPrompt();
       return;
     }
     if (b === "title") { st.quiz.title = t.value; changed(false); return; }
     if (b === "round-title") { st.quiz.rounds[st.sel[0]].title = t.value; changed(false); return; }
     if (!q || !b) return;
+    const numOrNull = v => (String(v).trim() === "" || !isFinite(parseFloat(v)) ? null : parseFloat(v));
     if (b === "opt") q.options[+t.dataset.i] = t.value;
+    else if (b === "numanswer") q.answer = numOrNull(t.value);
+    else if (b === "rfrom" || b === "rto") q.ranges[+t.dataset.i][b === "rfrom" ? "from" : "to"] = numOrNull(t.value);
     else if (b === "points" || b === "time") { const n = parseInt(t.value, 10); q[b] = t.value === "" || isNaN(n) || n < 0 ? null : n; }
     else q[b] = t.value;
     changed(false);
   });
   app.addEventListener("change", e => {
     const t = e.target;
-    if (t.dataset.set) { setSetting(t.dataset.set, t.value); changed(true); return; }
+    if (t.dataset.set) { setSetting(t.dataset.set, t.value, roundOf(t)); changed(true); return; }
+    if (t.dataset.tcolor != null) {        // one team color picked: store all four as "#rrggbb,#rrggbb,..."
+      const cols = teamList(4).map(x => x.color);
+      cols[+t.dataset.tcolor] = t.value.toLowerCase();
+      setSetting("team_colors", cols.join(","), null); changed(true); return;
+    }
     const act = t.dataset.act, file = t.files && t.files[0];
     if (!file) return;
     if (act === "zipfile") importZipFile(file);
@@ -754,6 +1115,12 @@
       case "ai-type": {
         const t = b.dataset.v, list = st.ai.types;
         if (list.includes(t)) { if (list.length > 1) list.splice(list.indexOf(t), 1); } else list.push(t);
+        return render();
+      }
+      case "ai-special": {
+        const t = b.dataset.v, list = st.ai.specials;
+        if (list.includes(t)) list.splice(list.indexOf(t), 1); else list.push(t);
+        st.ai.count = Math.max(1, Math.min(st.ai.count, D.ai.max_questions - GSBAI.extraCount(st.ai, D.ai)));
         return render();
       }
       case "ai-copy": {
@@ -825,21 +1192,38 @@
         if (!LETTERS.slice(0, q.options.length).includes(q.correct)) q.correct = "A";
         return changed(true);
       case "mdel": q[b.dataset.v] = null; return changed(true);
-      case "setbool": { const k = b.dataset.key; setSetting(k, !eff(k)); return changed(true); }
-      case "setreset": delete st.quiz.settings[b.dataset.key]; return changed(true);
+      case "mkranges":
+        if (!isNum(q.answer)) return toast("Type the right number first");
+        q.ranges = makeRanges(q.answer, 4, TEST ? q.id : null); return changed(true);
+      case "rangeadd": {
+        const rs = q.ranges = q.ranges || [], last = rs[rs.length - 1];
+        if (rs.length >= 4) return;
+        if (!rs.length) rs.push({ from: null, to: null }, { from: null, to: null });
+        else { const from = last && isNum(last.to) ? last.to + 1 : null; if (last && last.to == null && isNum(last.from)) last.to = last.from; rs.push({ from, to: null }); }
+        return changed(true);
+      }
+      case "rangedel": q.ranges.pop(); if (q.ranges.length) q.ranges[q.ranges.length - 1].to = null; return changed(true);
+      case "setbool": { const k = b.dataset.key, ri = roundOf(b); setSetting(k, !eff(k, ri), ri); return changed(true); }
+      case "setreset": resetSetting(b.dataset.key, roundOf(b)); return changed(true);
     }
   });
 
   function setType(q, type) {
     if (q.type === type) return;
     if (type === "choice") { q.options = q.options && q.options.length >= 2 ? q.options : ["", "", "", ""]; if (!LETTERS.includes(q.correct)) q.correct = "A"; }
-    if (type === "buzz") q.answer = q.answer || "";
+    // the answer is text for buzz / picture reveal and a number for closest number
+    if (type === "buzz" || type === "picture_reveal") q.answer = isNum(q.answer) ? fmtNum(q.answer) : q.answer || "";
+    if (type === "number") {
+      const n = parseFloat(String(q.answer == null ? "" : q.answer).replace(/\s/g, ""));
+      q.answer = isFinite(n) ? n : null;
+      q.ranges = q.ranges || [];
+    }
     if (type === "truefalse") q.correct = typeof q.correct === "boolean" ? q.correct : true;
     q.type = type;
     changed(true);
   }
   function setKind(q, kind) {
-    if (kind === "media") { q.kind = "media"; if (q.type === "truefalse") setType(q, "buzz"); return changed(true); }
+    if (kind === "media") { q.kind = "media"; if (q.type !== "buzz" && q.type !== "choice") setType(q, "buzz"); return changed(true); }
     delete q.kind;
     setType(q, kind);
     changed(true);
@@ -891,7 +1275,7 @@
       return openAi().then(runTestActions);
     }
     if (P.get("open") && TEST) { await openFromHub(P.get("open")); }
-    else if (P.get("tpl") && TEST) { const t = D.templates.find(x => x.id === P.get("tpl")); if (t) openQuiz(clone(t.quiz), null); }
+    else if (P.get("tpl") && TEST) { const t = D.templates.find(x => x.id === P.get("tpl")); if (t) openQuiz(clone(t.quiz), null, await templateMedia(t)); }
     if (TEST && P.get("csv")) {
       const buf = await (await fetch(P.get("csv"))).arrayBuffer();
       return importCsvBytes(buf, P.get("csvname") || "quiz-template.csv");

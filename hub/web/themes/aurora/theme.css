@@ -1,7 +1,7 @@
-/* Theme "Northern lights". Fonts (SIL Open Font License, see each fonts/ folder): Saira, Inter.
+/* Theme "Northern lights". Fonts (SIL Open Font License, see themes/_fonts/): Saira, Inter.
    Shared rules first, then this look. The A-D colors and shapes never change. */
-@font-face { font-family: "Saira"; src: url(fonts/saira/Saira-VF.ttf); font-weight: 100 900; font-stretch: 50% 125%; }
-@font-face { font-family: "Inter"; src: url(fonts/inter/Inter-VF.ttf); font-weight: 100 900; }
+@font-face { font-family: "Saira"; src: url(../_fonts/saira/Saira-VF.ttf); font-weight: 100 900; font-stretch: 50% 125%; }
+@font-face { font-family: "Inter"; src: url(../_fonts/inter/Inter-VF.ttf); font-weight: 100 900; }
 
 .stage {
   --A: #d9822b; --B: #1f9fbf; --C: #b8326f; --D: #3a9a57;          /* never changes (the user's rule) */

@@ -50,6 +50,11 @@ class FakeRadio:
         self.silent = False                      # True = stop heartbeats (simulates a hung radio)
         self.more_limit = more_limit             # >0: delivery lists longer than this are cut (acked_more/missing_more)
         self.busy_next = 0                       # >0: refuse that many commands with err "busy" (queue full)
+        self.range = None                        # running range test {"bid", "end", "next"}
+        self.range_every_s = 1.0                 # report interval (tests make it shorter)
+        self.range_rssi = -58                    # last pong's RSSI in the reports; min = -6, avg = -2 from it
+        self.range_loss = 5                      # loss_pct while the buzzer answers
+        self.range_min_avg = True                # False = behave like older firmware (no rssi_min / rssi_avg)
         self._new_boot()
         self.srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self.srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -202,6 +207,7 @@ class FakeRadio:
         self.arm_times: dict[int, float] = {}
         self.locked: set = set()
         self.synced = False
+        self.range = None                        # a restart ends a range test
 
     def _emit(self, ev: dict) -> None:
         with self.lock:
@@ -259,6 +265,26 @@ class FakeRadio:
             if self.status_s and now - last_status >= self.status_s:
                 last_status = now
                 self.status_all()
+            with self.lock:
+                if self.range and now >= self.range["next"]:
+                    self._range_report(now)
+
+    def _range_report(self, now: float) -> None:
+        """One `range` event, like the radio's once-a-second report (rssi = last pong, min/avg of this second)."""
+        r = self.range
+        b = next((x for x in self.buzzers.values() if x.bid == r["bid"]), None)
+        ev = {"ev": "range", "bid": r["bid"], "rssi": self.range_rssi, "rssi_b": self.range_rssi - 2}
+        if b is None or not b.connected:
+            ev.update(loss_pct=100, rssi_min=None, rssi_avg=None)
+        else:
+            ev.update(loss_pct=self.range_loss, rssi_min=self.range_rssi - 6, rssi_avg=self.range_rssi - 2)
+        if not self.range_min_avg:                      # older radio firmware: no rssi_min / rssi_avg
+            ev.pop("rssi_min")
+            ev.pop("rssi_avg")
+        self._emit(ev)
+        r["next"] = now + self.range_every_s
+        if now >= r["end"]:
+            self.range = None
 
     def _read_loop(self, c):
         buf = b""
@@ -429,7 +455,16 @@ class FakeRadio:
                 b.color = cmd.get("color", b.color)
                 self._emit({"ev": "assigned", "mac": b.mac, "bid": b.bid})
                 self._delivery(cid, [b], [])
-            elif name in ("unassign", "set_channel", "range_test", "fw_update"):
+            elif name == "range_test":
+                bid, secs = cmd.get("bid"), cmd.get("s", 30)
+                if not isinstance(bid, int) or not 1 <= bid <= 65534 or not isinstance(secs, int) \
+                        or not 0 <= secs <= 120:
+                    self._send({"ev": "err", "id": cid, "code": "bad_args", "msg": "bid / s 0-120"})
+                    return
+                self._reply_ok(cid)
+                now = time.monotonic()
+                self.range = {"bid": bid, "end": now + secs, "next": now + self.range_every_s} if secs else None
+            elif name in ("unassign", "set_channel", "fw_update"):
                 self._reply_ok(cid)
             else:
                 self._send({"ev": "err", "id": cid, "code": "unknown_cmd", "msg": str(name)})

@@ -93,6 +93,37 @@ static void testUtil() {
     prev = p;
   }
   CHECK(mono);
+
+  // RSSI only from ESP-NOW frames, per sender
+  uint8_t f[60];
+  memset(f, 0, sizeof f);
+  f[0] = 0xD0;
+  const uint8_t snd[6] = {0x24, 0x6F, 0x28, 1, 2, 3};
+  memcpy(f + 10, snd, 6);
+  f[24] = 0x7F; f[25] = 0x18; f[26] = 0xFE; f[27] = 0x34;
+  f[32] = 0xDD; f[33] = 20; f[34] = 0x18; f[35] = 0xFE; f[36] = 0x34; f[37] = 0x04;
+  uint8_t src[6];
+  CHECK(espNowSender(f, sizeof f, src) && macEq(src, snd));
+  CHECK(!espNowSender(f, 38, src));          // too short
+  f[0] = 0x80;                                // a Wi-Fi beacon of some other network
+  CHECK(!espNowSender(f, sizeof f, src));
+  f[0] = 0xD0;
+  f[37] = 0x05;                               // another vendor's action frame type
+  CHECK(!espNowSender(f, sizeof f, src));
+  RssiBySender rs;
+  const uint8_t other[6] = {0x24, 0x6F, 0x28, 9, 9, 9};
+  CHECK_EQ(rs.get(snd), 0);
+  rs.put(snd, -61);
+  rs.put(other, -40);
+  CHECK_EQ(rs.get(snd), -61);
+  CHECK_EQ(rs.get(other), -40);
+  rs.put(snd, -70);
+  CHECK_EQ(rs.get(snd), -70);
+  for (uint8_t i = 0; i < 8; i++) {           // 8 newer senders push the oldest out
+    uint8_t m2[6] = {1, 1, 1, 1, 1, i};
+    rs.put(m2, -30);
+  }
+  CHECK_EQ(rs.get(snd), 0);
 }
 
 static void testFrames() {
@@ -705,6 +736,87 @@ static void testRangeTest() {
   auto r = h.get("range");
   CHECK_EQ(r.size(), 3);
   for (auto& e : r) CHECK(I(e, "loss_pct") > 15 && I(e, "loss_pct") < 60);   // ping and pong both 20 % loss
+  for (auto& e : r) {
+    CHECK_EQ(I(e, "rssi_min"), -50);
+    CHECK_EQ(I(e, "rssi_avg"), -50);
+  }
+
+  // readings that vary: min is the lowest, the average sits between min and the best value
+  World w2;
+  w2.hubRssiJitter = 10;
+  Hub& h2 = w2.addHub(1);
+  w2.addBuzzer();
+  pairAll(w2, h2);
+  h2.cmd(w2, "{\"cmd\":\"range_test\",\"bid\":1,\"s\":2}");
+  w2.run(2500000);
+  auto r2 = h2.get("range");
+  CHECK_EQ(r2.size(), 2);
+  for (auto& e : r2) {
+    long long mn = I(e, "rssi_min"), avg = I(e, "rssi_avg");
+    CHECK(mn >= -60 && mn <= -50);
+    CHECK(avg >= mn && avg <= -50);
+    CHECK(mn < avg);   // about 20 pongs a second: the lowest is below the average
+  }
+
+  // buzzer out of reach: no answers this second, so no min/average (null)
+  World w3;
+  Hub& h3 = w3.addHub(1);
+  w3.addBuzzer();
+  pairAll(w3, h3);
+  w3.nodes[w3.buz[0]->node].on = false;
+  h3.cmd(w3, "{\"cmd\":\"range_test\",\"bid\":1,\"s\":1}");
+  w3.run(1500000);
+  auto r3 = h3.get("range");
+  CHECK_EQ(r3.size(), 1);
+  if (!r3.empty()) {
+    CHECK_EQ(I(r3[0], "loss_pct"), 100);
+    CHECK(isNull(r3[0], "rssi_min") && isNull(r3[0], "rssi_avg"));
+  }
+}
+
+// ARM copy times come from the radio's send-done, not from the send call: a copy that waited in the radio queue
+// must not make one buzzer's press time differ from another's (PROTOCOL.md A5).
+static void testArmSendDone() {
+  g_test = "arm_send_done";
+  World w;
+  Hub& h = w.addHub(1);
+  w.addBuzzer();
+  w.addBuzzer();
+  pairAll(w, h);
+  // copy 0 waits 5 ms in the queue, and buzzer 2 misses it (it only gets copy 1, which goes out at once)
+  h.io.txDelay = 5000;
+  w.nodes[w.buz[1]->node].extraDrop = 1.0;
+  h.cmd(w, "{\"cmd\":\"arm\",\"round\":3,\"mode\":\"buzz\",\"to\":\"all\"}");
+  h.io.txDelay = 0;
+  w.nodes[w.buz[1]->node].extraDrop = 0;
+  w.run(60000);
+  uint64_t t0 = copy0(h, 3);   // when copy 0 really went on the air
+  CHECK(t0 != 0);
+  uint64_t p = t0 + 200000;    // both press at the same moment
+  w.press(*w.buz[0], BTN_DOME, p);
+  w.press(*w.buz[1], BTN_DOME, p);
+  w.run(300000);
+  auto pr = h.get("press");
+  CHECK_EQ(pr.size(), 2);
+  if (pr.size() == 2) {
+    CHECK(llabs(I(pr[0], "t_us") - I(pr[1], "t_us")) <= 600);   // before the fix: about 5000 apart
+    for (auto& e : pr) CHECK(llabs(I(e, "t_us") - 200000) <= 400);
+  }
+
+  // counting slipped (send-done far too late): the radio keeps the call time, times stay usable
+  h.io.txDelay = 80000;
+  h.cmd(w, "{\"cmd\":\"arm\",\"round\":4,\"mode\":\"buzz\",\"to\":\"all\"}");
+  h.io.txDelay = 0;
+  w.run(200000);
+  uint64_t q = w.now + 50000;
+  w.press(*w.buz[0], BTN_DOME, q);
+  w.run(300000);
+  auto last = lastOf(h, "press");
+  CHECK_EQ(I(last, "round"), 4);
+  CHECK(!isNull(last, "t_us"));
+  // unknown send numbers are ignored
+  h.core->onSendDone(999999, w.now);
+  h.core->onSendDone(0, w.now);
 }
 
 // clearly fake test values, never a real key or signature
@@ -805,6 +917,7 @@ int main() {
   testSleepAndBattery();
   testTwoHubs();
   testRangeTest();
+  testArmSendDone();
   testFirmwareUpdate();
   testFwDoneAfterRestart();
   testDeliveryLineLimit();

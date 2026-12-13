@@ -9,6 +9,8 @@ window.GSB_EDITOR_DATA = {
    "group": "Buzz-in",
    "help": "",
    "advanced": false,
+   "quiz_only": false,
+   "round_only": false,
    "min": 0,
    "max": 100000
   },
@@ -20,6 +22,8 @@ window.GSB_EDITOR_DATA = {
    "group": "Buzz-in",
    "help": "",
    "advanced": false,
+   "quiz_only": false,
+   "round_only": false,
    "choices": [
     {
      "value": "lock_out_player",
@@ -32,6 +36,10 @@ window.GSB_EDITOR_DATA = {
     {
      "value": "end_question",
      "label": "Question over"
+    },
+    {
+     "value": "steal_next",
+     "label": "The next in line may steal"
     }
    ]
   },
@@ -43,6 +51,8 @@ window.GSB_EDITOR_DATA = {
    "group": "Buzz-in",
    "help": "",
    "advanced": false,
+   "quiz_only": false,
+   "round_only": false,
    "min": 0,
    "max": 100000
   },
@@ -53,7 +63,9 @@ window.GSB_EDITOR_DATA = {
    "label": "Answer countdown after a buzz",
    "group": "Buzz-in",
    "help": "",
-   "advanced": false
+   "advanced": false,
+   "quiz_only": false,
+   "round_only": false
   },
   {
    "key": "answer_countdown_s",
@@ -63,6 +75,8 @@ window.GSB_EDITOR_DATA = {
    "group": "Buzz-in",
    "help": "",
    "advanced": false,
+   "quiz_only": false,
+   "round_only": false,
    "min": 1,
    "max": 60
   },
@@ -74,6 +88,8 @@ window.GSB_EDITOR_DATA = {
    "group": "Buzz-in",
    "help": "",
    "advanced": false,
+   "quiz_only": false,
+   "round_only": false,
    "choices": [
     {
      "value": "wrong",
@@ -93,6 +109,8 @@ window.GSB_EDITOR_DATA = {
    "group": "Buzz-in",
    "help": "",
    "advanced": false,
+   "quiz_only": false,
+   "round_only": false,
    "choices": [
     {
      "value": "on_show",
@@ -112,8 +130,62 @@ window.GSB_EDITOR_DATA = {
    "group": "Buzz-in",
    "help": "",
    "advanced": false,
+   "quiz_only": false,
+   "round_only": false,
    "min": 0,
    "max": 600
+  },
+  {
+   "key": "steal_points_pct",
+   "kind": "int",
+   "default": 50,
+   "label": "Steal: points (% of the question's points)",
+   "group": "Buzz-in",
+   "help": "Only with \"The next in line may steal\". With nobody in line, the first to buzz may steal.",
+   "advanced": false,
+   "quiz_only": false,
+   "round_only": false,
+   "min": 0,
+   "max": 100
+  },
+  {
+   "key": "steal_tries",
+   "kind": "int",
+   "default": 1,
+   "label": "Steal: how many players may try",
+   "group": "Buzz-in",
+   "help": "",
+   "advanced": false,
+   "quiz_only": false,
+   "round_only": false,
+   "min": 1,
+   "max": 9
+  },
+  {
+   "key": "steal_countdown_s",
+   "kind": "int",
+   "default": 5,
+   "label": "Steal: answer countdown (seconds, 0 = none)",
+   "group": "Buzz-in",
+   "help": "",
+   "advanced": false,
+   "quiz_only": false,
+   "round_only": false,
+   "min": 0,
+   "max": 60
+  },
+  {
+   "key": "steal_wrong_penalty",
+   "kind": "int",
+   "default": 0,
+   "label": "Steal: minus points for a wrong answer (0 = none)",
+   "group": "Buzz-in",
+   "help": "",
+   "advanced": false,
+   "quiz_only": false,
+   "round_only": false,
+   "min": 0,
+   "max": 100000
   },
   {
    "key": "show_next_in_line",
@@ -122,7 +194,9 @@ window.GSB_EDITOR_DATA = {
    "label": "Show 'next in line' with time gaps after a buzz",
    "group": "Buzz-in",
    "help": "",
-   "advanced": false
+   "advanced": false,
+   "quiz_only": false,
+   "round_only": false
   },
   {
    "key": "decision_window_ms",
@@ -132,6 +206,8 @@ window.GSB_EDITOR_DATA = {
    "group": "Buzz-in",
    "help": "",
    "advanced": true,
+   "quiz_only": false,
+   "round_only": false,
    "min": 0,
    "max": 500
   },
@@ -143,6 +219,8 @@ window.GSB_EDITOR_DATA = {
    "group": "Multiple choice",
    "help": "",
    "advanced": false,
+   "quiz_only": false,
+   "round_only": false,
    "min": 3,
    "max": 600
   },
@@ -154,6 +232,8 @@ window.GSB_EDITOR_DATA = {
    "group": "Multiple choice",
    "help": "",
    "advanced": false,
+   "quiz_only": false,
+   "round_only": false,
    "choices": [
     {
      "value": "locked",
@@ -173,6 +253,8 @@ window.GSB_EDITOR_DATA = {
    "group": "Multiple choice",
    "help": "",
    "advanced": false,
+   "quiz_only": false,
+   "round_only": false,
    "choices": [
     {
      "value": "speed",
@@ -192,6 +274,8 @@ window.GSB_EDITOR_DATA = {
    "group": "Multiple choice",
    "help": "",
    "advanced": false,
+   "quiz_only": false,
+   "round_only": false,
    "min": 0,
    "max": 100000
   },
@@ -203,6 +287,8 @@ window.GSB_EDITOR_DATA = {
    "group": "Multiple choice",
    "help": "",
    "advanced": false,
+   "quiz_only": false,
+   "round_only": false,
    "min": 0,
    "max": 100000
   },
@@ -214,6 +300,8 @@ window.GSB_EDITOR_DATA = {
    "group": "Multiple choice",
    "help": "",
    "advanced": false,
+   "quiz_only": false,
+   "round_only": false,
    "min": 0,
    "max": 100000
   },
@@ -225,6 +313,8 @@ window.GSB_EDITOR_DATA = {
    "group": "Multiple choice",
    "help": "",
    "advanced": false,
+   "quiz_only": false,
+   "round_only": false,
    "min": 0,
    "max": 100000
   },
@@ -235,7 +325,9 @@ window.GSB_EDITOR_DATA = {
    "label": "End the time early when everyone has answered",
    "group": "Multiple choice",
    "help": "",
-   "advanced": false
+   "advanced": false,
+   "quiz_only": false,
+   "round_only": false
   },
   {
    "key": "choice_reveal",
@@ -245,6 +337,8 @@ window.GSB_EDITOR_DATA = {
    "group": "Multiple choice",
    "help": "",
    "advanced": false,
+   "quiz_only": false,
+   "round_only": false,
    "choices": [
     {
      "value": "host",
@@ -263,7 +357,9 @@ window.GSB_EDITOR_DATA = {
    "label": "After the reveal, show how many picked each answer",
    "group": "Multiple choice",
    "help": "",
-   "advanced": false
+   "advanced": false,
+   "quiz_only": false,
+   "round_only": false
   },
   {
    "key": "truefalse_time_s",
@@ -273,6 +369,8 @@ window.GSB_EDITOR_DATA = {
    "group": "True / false",
    "help": "",
    "advanced": false,
+   "quiz_only": false,
+   "round_only": false,
    "min": 3,
    "max": 600
   },
@@ -284,6 +382,8 @@ window.GSB_EDITOR_DATA = {
    "group": "True / false",
    "help": "",
    "advanced": false,
+   "quiz_only": false,
+   "round_only": false,
    "choices": [
     {
      "value": "A",
@@ -311,6 +411,8 @@ window.GSB_EDITOR_DATA = {
    "group": "True / false",
    "help": "",
    "advanced": false,
+   "quiz_only": false,
+   "round_only": false,
    "choices": [
     {
      "value": "A",
@@ -331,6 +433,586 @@ window.GSB_EDITOR_DATA = {
    ]
   },
   {
+   "key": "number_points",
+   "kind": "choice",
+   "default": "speed",
+   "label": "Points",
+   "group": "Closest number",
+   "help": "Point values, answer time and minus points: see Multiple choice.",
+   "advanced": false,
+   "quiz_only": false,
+   "round_only": false,
+   "choices": [
+    {
+     "value": "speed",
+     "label": "Faster = more points"
+    },
+    {
+     "value": "fixed",
+     "label": "Fixed points"
+    }
+   ]
+  },
+  {
+   "key": "number_near_points_pct",
+   "kind": "int",
+   "default": 50,
+   "label": "A range next to the right one: % of the points (0 = none)",
+   "group": "Closest number",
+   "help": "",
+   "advanced": false,
+   "quiz_only": false,
+   "round_only": false,
+   "min": 0,
+   "max": 100
+  },
+  {
+   "key": "number_auto_ranges",
+   "kind": "bool",
+   "default": false,
+   "label": "Make the A-D ranges automatically when a question has none",
+   "group": "Closest number",
+   "help": "Even steps around the right number, with the right range in a different place each time.",
+   "advanced": false,
+   "quiz_only": false,
+   "round_only": false
+  },
+  {
+   "key": "reveal_steps",
+   "kind": "int",
+   "default": 8,
+   "label": "Steps until the picture is clear",
+   "group": "Picture reveal",
+   "help": "",
+   "advanced": false,
+   "quiz_only": false,
+   "round_only": false,
+   "min": 2,
+   "max": 20
+  },
+  {
+   "key": "reveal_step_s",
+   "kind": "int",
+   "default": 3,
+   "label": "Seconds per step",
+   "group": "Picture reveal",
+   "help": "",
+   "advanced": false,
+   "quiz_only": false,
+   "round_only": false,
+   "min": 1,
+   "max": 30
+  },
+  {
+   "key": "reveal_points_max",
+   "kind": "int",
+   "default": 1000,
+   "label": "Points for a right answer at the first step",
+   "group": "Picture reveal",
+   "help": "",
+   "advanced": false,
+   "quiz_only": false,
+   "round_only": false,
+   "min": 0,
+   "max": 100000
+  },
+  {
+   "key": "reveal_points_min",
+   "kind": "int",
+   "default": 200,
+   "label": "Points for a right answer at the last step",
+   "group": "Picture reveal",
+   "help": "",
+   "advanced": false,
+   "quiz_only": false,
+   "round_only": false,
+   "min": 0,
+   "max": 100000
+  },
+  {
+   "key": "reveal_style",
+   "kind": "choice",
+   "default": "pixels",
+   "label": "How the picture shows",
+   "group": "Picture reveal",
+   "help": "",
+   "advanced": false,
+   "quiz_only": false,
+   "round_only": false,
+   "choices": [
+    {
+     "value": "pixels",
+     "label": "Big pixels that get smaller"
+    },
+    {
+     "value": "tiles",
+     "label": "Tiles that uncover one by one"
+    }
+   ]
+  },
+  {
+   "key": "reveal_keeps_going",
+   "kind": "bool",
+   "default": true,
+   "label": "After a wrong answer the picture keeps getting clearer",
+   "group": "Picture reveal",
+   "help": "",
+   "advanced": false,
+   "quiz_only": false,
+   "round_only": false
+  },
+  {
+   "key": "teams",
+   "kind": "int",
+   "default": 0,
+   "label": "Teams (0 = no teams, or 2 to 4)",
+   "group": "Teams",
+   "help": "Each buzzer's glow band shows its team color. A right answer scores for the whole team.",
+   "advanced": false,
+   "quiz_only": true,
+   "round_only": false,
+   "min": 0,
+   "max": 4
+  },
+  {
+   "key": "team_pick",
+   "kind": "choice",
+   "default": "host",
+   "label": "How players get a team",
+   "group": "Teams",
+   "help": "",
+   "advanced": false,
+   "quiz_only": true,
+   "round_only": false,
+   "choices": [
+    {
+     "value": "host",
+     "label": "The host puts them in teams (new players go to the smallest team)"
+    },
+    {
+     "value": "buttons",
+     "label": "Players press A-D in the lobby (A = first team)"
+    }
+   ]
+  },
+  {
+   "key": "team_names",
+   "kind": "text",
+   "default": "Red team,Blue team,Yellow team,Green team",
+   "label": "Team names (a comma between them)",
+   "group": "Teams",
+   "help": "",
+   "advanced": false,
+   "quiz_only": true,
+   "round_only": false
+  },
+  {
+   "key": "team_colors",
+   "kind": "text",
+   "default": "#e0454c,#3d8bfd,#f2c94c,#3a9a57",
+   "label": "Team colors",
+   "group": "Teams",
+   "help": "",
+   "advanced": false,
+   "quiz_only": true,
+   "round_only": false
+  },
+  {
+   "key": "team_choice_score",
+   "kind": "choice",
+   "default": "sum",
+   "label": "Team points for A-D questions",
+   "group": "Teams",
+   "help": "",
+   "advanced": false,
+   "quiz_only": false,
+   "round_only": false,
+   "choices": [
+    {
+     "value": "sum",
+     "label": "All its members' points added up"
+    },
+    {
+     "value": "average",
+     "label": "The members' average (fair for teams of different sizes)"
+    },
+    {
+     "value": "best",
+     "label": "Its best member's points"
+    }
+   ]
+  },
+  {
+   "key": "team_one_buzz",
+   "kind": "bool",
+   "default": true,
+   "label": "One try per team: after a wrong buzz-in answer the whole team sits out",
+   "group": "Teams",
+   "help": "Off: teammates may buzz again after a wrong answer. A steal always goes to another team.",
+   "advanced": false,
+   "quiz_only": false,
+   "round_only": false
+  },
+  {
+   "key": "round_kind",
+   "kind": "choice",
+   "default": "normal",
+   "label": "Kind of round",
+   "group": "Kind of round",
+   "help": "",
+   "advanced": false,
+   "quiz_only": false,
+   "round_only": true,
+   "choices": [
+    {
+     "value": "normal",
+     "label": "Normal round"
+    },
+    {
+     "value": "speed",
+     "label": "Speed round"
+    },
+    {
+     "value": "wager",
+     "label": "Final wager"
+    },
+    {
+     "value": "elimination",
+     "label": "Elimination (last one standing)"
+    },
+    {
+     "value": "lightning",
+     "label": "Lightning bonus"
+    }
+   ]
+  },
+  {
+   "key": "speed_round_s",
+   "kind": "int",
+   "default": 90,
+   "label": "Round clock (seconds for the whole round)",
+   "group": "Speed round",
+   "help": "When it runs out, the round ends and the scoreboard shows.",
+   "advanced": false,
+   "quiz_only": false,
+   "round_only": true,
+   "min": 10,
+   "max": 1800
+  },
+  {
+   "key": "speed_question_s",
+   "kind": "int",
+   "default": 8,
+   "label": "Time per question (seconds)",
+   "group": "Speed round",
+   "help": "",
+   "advanced": false,
+   "quiz_only": false,
+   "round_only": true,
+   "min": 3,
+   "max": 120
+  },
+  {
+   "key": "speed_points",
+   "kind": "int",
+   "default": 300,
+   "label": "Points for a right answer",
+   "group": "Speed round",
+   "help": "",
+   "advanced": false,
+   "quiz_only": false,
+   "round_only": true,
+   "min": 0,
+   "max": 100000
+  },
+  {
+   "key": "speed_auto_reveal_s",
+   "kind": "int",
+   "default": 2,
+   "label": "Show the answer for (seconds)",
+   "group": "Speed round",
+   "help": "",
+   "advanced": false,
+   "quiz_only": false,
+   "round_only": true,
+   "min": 0,
+   "max": 10
+  },
+  {
+   "key": "speed_skip_unanswered",
+   "kind": "bool",
+   "default": true,
+   "label": "Buzz-in: skip the question when nobody buzzes in time",
+   "group": "Speed round",
+   "help": "Off: a buzz-in question waits for a buzz; only the round clock counts.",
+   "advanced": false,
+   "quiz_only": false,
+   "round_only": true
+  },
+  {
+   "key": "wager_steps",
+   "kind": "text",
+   "default": "10,25,50,100",
+   "label": "Bets for A-D (% of the points, a comma between them)",
+   "group": "Final wager",
+   "help": "100 = all in. 2 to 4 numbers from 1 to 100. A right answer wins the bet, a wrong answer or no answer loses it.",
+   "advanced": false,
+   "quiz_only": false,
+   "round_only": true
+  },
+  {
+   "key": "wager_bet_time_s",
+   "kind": "int",
+   "default": 20,
+   "label": "Time to bet (seconds)",
+   "group": "Final wager",
+   "help": "",
+   "advanced": false,
+   "quiz_only": false,
+   "round_only": true,
+   "min": 3,
+   "max": 600
+  },
+  {
+   "key": "wager_no_bet",
+   "kind": "choice",
+   "default": "zero",
+   "label": "A player who doesn't bet in time",
+   "group": "Final wager",
+   "help": "",
+   "advanced": false,
+   "quiz_only": false,
+   "round_only": true,
+   "choices": [
+    {
+     "value": "zero",
+     "label": "Bets nothing"
+    },
+    {
+     "value": "smallest",
+     "label": "Bets the smallest amount (A)"
+    }
+   ]
+  },
+  {
+   "key": "wager_negative_scores",
+   "kind": "bool",
+   "default": false,
+   "label": "Scores can go below 0",
+   "group": "Final wager",
+   "help": "",
+   "advanced": false,
+   "quiz_only": false,
+   "round_only": true
+  },
+  {
+   "key": "wager_min_points",
+   "kind": "int",
+   "default": 0,
+   "label": "Bet from at least this many points (0 = off)",
+   "group": "Final wager",
+   "help": "So players near 0 can still win something back.",
+   "advanced": false,
+   "quiz_only": false,
+   "round_only": true,
+   "min": 0,
+   "max": 100000
+  },
+  {
+   "key": "wager_teams",
+   "kind": "choice",
+   "default": "team",
+   "label": "Teams: who bets",
+   "group": "Final wager",
+   "help": "Together: the first press of any member counts (the last one when answers can be changed).",
+   "advanced": false,
+   "quiz_only": false,
+   "round_only": true,
+   "choices": [
+    {
+     "value": "team",
+     "label": "The team bets and answers together (one bet, one answer per team)"
+    },
+    {
+     "value": "each",
+     "label": "Every player bets their own points and answers alone"
+    }
+   ]
+  },
+  {
+   "key": "lives",
+   "kind": "int",
+   "default": 3,
+   "label": "Lives per player",
+   "group": "Elimination",
+   "help": "",
+   "advanced": false,
+   "quiz_only": false,
+   "round_only": true,
+   "min": 1,
+   "max": 9
+  },
+  {
+   "key": "lose_life_on",
+   "kind": "choice",
+   "default": "wrong",
+   "label": "A player loses a life",
+   "group": "Elimination",
+   "help": "",
+   "advanced": false,
+   "quiz_only": false,
+   "round_only": true,
+   "choices": [
+    {
+     "value": "wrong",
+     "label": "For a wrong answer"
+    },
+    {
+     "value": "wrong_or_no_answer",
+     "label": "For a wrong answer, or no answer to an A-D question"
+    }
+   ]
+  },
+  {
+   "key": "elimination_end",
+   "kind": "choice",
+   "default": "last_one",
+   "label": "The round ends",
+   "group": "Elimination",
+   "help": "Teams: the last team with a player left wins. When everyone left would be out at once, nobody loses a life.",
+   "advanced": false,
+   "quiz_only": false,
+   "round_only": true,
+   "choices": [
+    {
+     "value": "last_one",
+     "label": "As soon as one player is left (last one standing)"
+    },
+    {
+     "value": "round_end",
+     "label": "After all its questions (the most lives left wins)"
+    }
+   ]
+  },
+  {
+   "key": "out_players_watch",
+   "kind": "bool",
+   "default": true,
+   "label": "Players who are out just watch (their buzzer goes dark)",
+   "group": "Elimination",
+   "help": "Off: they keep answering for points, but can't win the round.",
+   "advanced": false,
+   "quiz_only": false,
+   "round_only": true
+  },
+  {
+   "key": "elimination_win_points",
+   "kind": "int",
+   "default": 500,
+   "label": "Points for the winner (0 = none)",
+   "group": "Elimination",
+   "help": "",
+   "advanced": false,
+   "quiz_only": false,
+   "round_only": true,
+   "min": 0,
+   "max": 100000
+  },
+  {
+   "key": "lightning_player",
+   "kind": "choice",
+   "default": "leader",
+   "label": "Who plays",
+   "group": "Lightning bonus",
+   "help": "Teams: a whole team plays (the leading team, or the one the host picks); the first press counts.",
+   "advanced": false,
+   "quiz_only": false,
+   "round_only": true,
+   "choices": [
+    {
+     "value": "leader",
+     "label": "The leader (most points)"
+    },
+    {
+     "value": "host_picks",
+     "label": "The host picks a player"
+    }
+   ]
+  },
+  {
+   "key": "lightning_questions",
+   "kind": "int",
+   "default": 5,
+   "label": "How many questions (from the round's start)",
+   "group": "Lightning bonus",
+   "help": "",
+   "advanced": false,
+   "quiz_only": false,
+   "round_only": true,
+   "min": 1,
+   "max": 20
+  },
+  {
+   "key": "lightning_time_s",
+   "kind": "int",
+   "default": 6,
+   "label": "Time per question (seconds)",
+   "group": "Lightning bonus",
+   "help": "",
+   "advanced": false,
+   "quiz_only": false,
+   "round_only": true,
+   "min": 3,
+   "max": 60
+  },
+  {
+   "key": "lightning_start_pot",
+   "kind": "int",
+   "default": 200,
+   "label": "Points for the first right answer (each right answer after it doubles the pot)",
+   "group": "Lightning bonus",
+   "help": "",
+   "advanced": false,
+   "quiz_only": false,
+   "round_only": true,
+   "min": 10,
+   "max": 100000
+  },
+  {
+   "key": "lightning_wrong",
+   "kind": "choice",
+   "default": "lose_pot",
+   "label": "A wrong answer (or no answer)",
+   "group": "Lightning bonus",
+   "help": "",
+   "advanced": false,
+   "quiz_only": false,
+   "round_only": true,
+   "choices": [
+    {
+     "value": "lose_pot",
+     "label": "Ends the bonus, and the pot is lost"
+    },
+    {
+     "value": "keep_pot",
+     "label": "Ends the bonus; the player keeps the pot"
+    }
+   ]
+  },
+  {
+   "key": "lightning_auto_next_s",
+   "kind": "int",
+   "default": 3,
+   "label": "Show the answer for (seconds, 0 = the host moves on)",
+   "group": "Lightning bonus",
+   "help": "",
+   "advanced": false,
+   "quiz_only": false,
+   "round_only": true,
+   "min": 0,
+   "max": 10
+  },
+  {
    "key": "scoreboard_when",
    "kind": "choice",
    "default": "after_round",
@@ -338,6 +1020,8 @@ window.GSB_EDITOR_DATA = {
    "group": "Show",
    "help": "",
    "advanced": false,
+   "quiz_only": false,
+   "round_only": false,
    "choices": [
     {
      "value": "after_round",
@@ -361,6 +1045,8 @@ window.GSB_EDITOR_DATA = {
    "group": "Show",
    "help": "",
    "advanced": false,
+   "quiz_only": true,
+   "round_only": false,
    "choices": [
     {
      "value": "press_to_join",
@@ -375,11 +1061,13 @@ window.GSB_EDITOR_DATA = {
   {
    "key": "theme",
    "kind": "text",
-   "default": "primetime",
+   "default": "pixel",
    "label": "Look",
    "group": "Show",
    "help": "",
-   "advanced": false
+   "advanced": false,
+   "quiz_only": true,
+   "round_only": false
   },
   {
    "key": "sounds",
@@ -388,7 +1076,9 @@ window.GSB_EDITOR_DATA = {
    "label": "Sounds",
    "group": "Show",
    "help": "",
-   "advanced": false
+   "advanced": false,
+   "quiz_only": true,
+   "round_only": false
   },
   {
    "key": "volume",
@@ -398,11 +1088,363 @@ window.GSB_EDITOR_DATA = {
    "group": "Show",
    "help": "",
    "advanced": false,
+   "quiz_only": true,
+   "round_only": false,
    "min": 0,
    "max": 100
   }
  ],
  "templates": [
+  {
+   "id": "grand-finale",
+   "title": "Grand finale",
+   "description": "For solo players: a speed round, an elimination round, a lightning bonus and a final wager on a number. Replace the example questions with your own.",
+   "quiz": {
+    "format": 1,
+    "title": "Grand finale",
+    "description": "For solo players: a speed round, an elimination round, a lightning bonus and a final wager on a number. Replace the example questions with your own.",
+    "settings": {},
+    "rounds": [
+     {
+      "title": "Speed round",
+      "settings": {
+       "round_kind": "speed"
+      },
+      "questions": [
+       {
+        "id": "q1",
+        "type": "truefalse",
+        "text": "The Sun is a star.",
+        "correct": true,
+        "picture": null,
+        "sound": null,
+        "points": null,
+        "time": null,
+        "notes": ""
+       },
+       {
+        "id": "q2",
+        "type": "choice",
+        "text": "How many sides does a hexagon have?",
+        "options": [
+         "5",
+         "6",
+         "7",
+         "8"
+        ],
+        "correct": "B",
+        "picture": null,
+        "sound": null,
+        "points": null,
+        "time": null,
+        "notes": ""
+       },
+       {
+        "id": "q3",
+        "type": "buzz",
+        "text": "What is the capital of Italy?",
+        "answer": "Rome",
+        "picture": null,
+        "sound": null,
+        "points": null,
+        "time": null,
+        "notes": ""
+       },
+       {
+        "id": "q4",
+        "type": "truefalse",
+        "text": "Penguins can fly.",
+        "correct": false,
+        "picture": null,
+        "sound": null,
+        "points": null,
+        "time": null,
+        "notes": ""
+       },
+       {
+        "id": "q5",
+        "type": "choice",
+        "text": "Which is the largest animal that has ever lived?",
+        "options": [
+         "Blue whale",
+         "African elephant",
+         "T. rex",
+         "Giraffe"
+        ],
+        "correct": "A",
+        "picture": null,
+        "sound": null,
+        "points": null,
+        "time": null,
+        "notes": ""
+       },
+       {
+        "id": "q6",
+        "type": "buzz",
+        "text": "What colour are emeralds?",
+        "answer": "Green",
+        "picture": null,
+        "sound": null,
+        "points": null,
+        "time": null,
+        "notes": ""
+       },
+       {
+        "id": "q7",
+        "type": "truefalse",
+        "text": "At sea level, water boils at 100 °C.",
+        "correct": true,
+        "picture": null,
+        "sound": null,
+        "points": null,
+        "time": null,
+        "notes": ""
+       },
+       {
+        "id": "q8",
+        "type": "choice",
+        "text": "Which instrument has 88 keys?",
+        "options": [
+         "Guitar",
+         "Violin",
+         "Piano",
+         "Drums"
+        ],
+        "correct": "C",
+        "picture": null,
+        "sound": null,
+        "points": null,
+        "time": null,
+        "notes": ""
+       }
+      ]
+     },
+     {
+      "title": "Elimination",
+      "settings": {
+       "round_kind": "elimination"
+      },
+      "questions": [
+       {
+        "id": "q9",
+        "type": "choice",
+        "text": "Which planet is known as the Red Planet?",
+        "options": [
+         "Venus",
+         "Mars",
+         "Jupiter",
+         "Saturn"
+        ],
+        "correct": "B",
+        "picture": null,
+        "sound": null,
+        "points": null,
+        "time": null,
+        "notes": ""
+       },
+       {
+        "id": "q10",
+        "type": "choice",
+        "text": "What is the hardest natural material?",
+        "options": [
+         "Gold",
+         "Iron",
+         "Diamond",
+         "Quartz"
+        ],
+        "correct": "C",
+        "picture": null,
+        "sound": null,
+        "points": null,
+        "time": null,
+        "notes": ""
+       },
+       {
+        "id": "q11",
+        "type": "choice",
+        "text": "Which ocean lies between Europe and North America?",
+        "options": [
+         "Atlantic",
+         "Pacific",
+         "Indian",
+         "Arctic"
+        ],
+        "correct": "A",
+        "picture": null,
+        "sound": null,
+        "points": null,
+        "time": null,
+        "notes": ""
+       },
+       {
+        "id": "q12",
+        "type": "choice",
+        "text": "Who painted the Mona Lisa?",
+        "options": [
+         "Michelangelo",
+         "Leonardo da Vinci",
+         "Raphael",
+         "Vincent van Gogh"
+        ],
+        "correct": "B",
+        "picture": null,
+        "sound": null,
+        "points": null,
+        "time": null,
+        "notes": ""
+       },
+       {
+        "id": "q13",
+        "type": "choice",
+        "text": "Which gas do plants take from the air to make their food?",
+        "options": [
+         "Oxygen",
+         "Nitrogen",
+         "Carbon dioxide",
+         "Helium"
+        ],
+        "correct": "C",
+        "picture": null,
+        "sound": null,
+        "points": null,
+        "time": null,
+        "notes": ""
+       },
+       {
+        "id": "q14",
+        "type": "choice",
+        "text": "In which country are the pyramids of Giza?",
+        "options": [
+         "Mexico",
+         "Peru",
+         "Greece",
+         "Egypt"
+        ],
+        "correct": "D",
+        "picture": null,
+        "sound": null,
+        "points": null,
+        "time": null,
+        "notes": ""
+       }
+      ]
+     },
+     {
+      "title": "Lightning bonus",
+      "settings": {
+       "round_kind": "lightning"
+      },
+      "questions": [
+       {
+        "id": "q15",
+        "type": "truefalse",
+        "text": "A spider has eight legs.",
+        "correct": true,
+        "picture": null,
+        "sound": null,
+        "points": null,
+        "time": null,
+        "notes": ""
+       },
+       {
+        "id": "q16",
+        "type": "truefalse",
+        "text": "Lightning never strikes the same place twice.",
+        "correct": false,
+        "notes": "Tall buildings are hit many times a year",
+        "picture": null,
+        "sound": null,
+        "points": null,
+        "time": null
+       },
+       {
+        "id": "q17",
+        "type": "choice",
+        "text": "What is 7 × 8?",
+        "options": [
+         "54",
+         "56",
+         "58",
+         "64"
+        ],
+        "correct": "B",
+        "picture": null,
+        "sound": null,
+        "points": null,
+        "time": null,
+        "notes": ""
+       },
+       {
+        "id": "q18",
+        "type": "truefalse",
+        "text": "The Pacific is the largest ocean.",
+        "correct": true,
+        "picture": null,
+        "sound": null,
+        "points": null,
+        "time": null,
+        "notes": ""
+       },
+       {
+        "id": "q19",
+        "type": "choice",
+        "text": "Which is the largest planet?",
+        "options": [
+         "Saturn",
+         "Neptune",
+         "Jupiter",
+         "Uranus"
+        ],
+        "correct": "C",
+        "picture": null,
+        "sound": null,
+        "points": null,
+        "time": null,
+        "notes": ""
+       }
+      ]
+     },
+     {
+      "title": "Final wager",
+      "settings": {
+       "round_kind": "wager"
+      },
+      "questions": [
+       {
+        "id": "q20",
+        "type": "number",
+        "text": "In which year did the Titanic sink?",
+        "answer": 1912,
+        "ranges": [
+         {
+          "from": null,
+          "to": 1899
+         },
+         {
+          "from": 1900,
+          "to": 1909
+         },
+         {
+          "from": 1910,
+          "to": 1919
+         },
+         {
+          "from": 1920,
+          "to": null
+         }
+        ],
+        "category": "History",
+        "notes": "April 1912, on its first voyage",
+        "picture": null,
+        "sound": null,
+        "points": null,
+        "time": null
+       }
+      ]
+     }
+    ]
+   }
+  },
   {
    "id": "kids-party",
    "title": "Kids' party quiz",
@@ -655,6 +1697,190 @@ window.GSB_EDITOR_DATA = {
    }
   },
   {
+   "id": "team-quiz-night",
+   "title": "Team quiz night",
+   "description": "Two teams, with steals. Buzz-in with a picture reveal, closest number and a final wager. Replace the example questions with your own.",
+   "quiz": {
+    "format": 1,
+    "title": "Team quiz night",
+    "description": "Two teams, with steals. Buzz-in with a picture reveal, closest number and a final wager. Replace the example questions with your own.",
+    "settings": {
+     "teams": 2,
+     "wrong_answer": "steal_next"
+    },
+    "rounds": [
+     {
+      "title": "Round 1: Buzz in",
+      "questions": [
+       {
+        "id": "q1",
+        "type": "buzz",
+        "text": "What is the largest planet in our solar system?",
+        "answer": "Jupiter",
+        "picture": null,
+        "sound": null,
+        "points": null,
+        "time": null,
+        "notes": ""
+       },
+       {
+        "id": "q2",
+        "type": "buzz",
+        "text": "Which country gave the Statue of Liberty to the United States?",
+        "answer": "France",
+        "picture": null,
+        "sound": null,
+        "points": null,
+        "time": null,
+        "notes": ""
+       },
+       {
+        "id": "q3",
+        "type": "buzz",
+        "text": "How many players does one football (soccer) team have on the pitch?",
+        "answer": "Eleven",
+        "notes": "Also accept: 11",
+        "picture": null,
+        "sound": null,
+        "points": null,
+        "time": null
+       },
+       {
+        "id": "q4",
+        "type": "picture_reveal",
+        "text": "What is in the picture?",
+        "answer": "A lighthouse",
+        "picture": "media/lighthouse.jpg",
+        "notes": "The picture starts blurry and gets clearer. Buzz in when you know it!",
+        "sound": null,
+        "points": null,
+        "time": null
+       }
+      ]
+     },
+     {
+      "title": "Round 2: Closest number",
+      "questions": [
+       {
+        "id": "q5",
+        "type": "number",
+        "text": "In which year did the first person walk on the Moon?",
+        "answer": 1969,
+        "ranges": [
+         {
+          "from": null,
+          "to": 1959
+         },
+         {
+          "from": 1960,
+          "to": 1969
+         },
+         {
+          "from": 1970,
+          "to": 1979
+         },
+         {
+          "from": 1980,
+          "to": null
+         }
+        ],
+        "notes": "Apollo 11, July 1969",
+        "picture": null,
+        "sound": null,
+        "points": null,
+        "time": null
+       },
+       {
+        "id": "q6",
+        "type": "number",
+        "text": "How many bones are in the adult human body?",
+        "answer": 206,
+        "ranges": [
+         {
+          "from": null,
+          "to": 149
+         },
+         {
+          "from": 150,
+          "to": 179
+         },
+         {
+          "from": 180,
+          "to": 199
+         },
+         {
+          "from": 200,
+          "to": null
+         }
+        ],
+        "picture": null,
+        "sound": null,
+        "points": null,
+        "time": null,
+        "notes": ""
+       },
+       {
+        "id": "q7",
+        "type": "number",
+        "text": "How many keys does a standard piano have?",
+        "answer": 88,
+        "ranges": [
+         {
+          "from": null,
+          "to": 69
+         },
+         {
+          "from": 70,
+          "to": 79
+         },
+         {
+          "from": 80,
+          "to": 89
+         },
+         {
+          "from": 90,
+          "to": null
+         }
+        ],
+        "notes": "52 white keys and 36 black keys",
+        "picture": null,
+        "sound": null,
+        "points": null,
+        "time": null
+       }
+      ]
+     },
+     {
+      "title": "Final wager",
+      "settings": {
+       "round_kind": "wager"
+      },
+      "questions": [
+       {
+        "id": "q8",
+        "type": "choice",
+        "text": "Which is the smallest country in the world?",
+        "options": [
+         "Monaco",
+         "Vatican City",
+         "San Marino",
+         "Liechtenstein"
+        ],
+        "correct": "B",
+        "category": "Geography",
+        "picture": null,
+        "sound": null,
+        "points": null,
+        "time": null,
+        "notes": ""
+       }
+      ]
+     }
+    ]
+   },
+   "media_js": "template-media/team-quiz-night.js"
+  },
+  {
    "id": "true-false-quickfire",
    "title": "True / false quickfire",
    "description": "One fast round of true / false questions with short answer times. Good as a warm-up.",
@@ -732,8 +1958,8 @@ window.GSB_EDITOR_DATA = {
   }
  ],
  "themes": {
-  "primetime": {
-   "name": "Big prime-time show",
+  "pixel": {
+   "name": "Pixel arcade",
    "answers": {
     "A": {
      "color": "#d9822b",
@@ -837,6 +2063,27 @@ window.GSB_EDITOR_DATA = {
     }
    }
   },
+  "chalkboard": {
+   "name": "Chalkboard",
+   "answers": {
+    "A": {
+     "color": "#d9822b",
+     "shape": "star"
+    },
+    "B": {
+     "color": "#1f9fbf",
+     "shape": "hexagon"
+    },
+    "C": {
+     "color": "#b8326f",
+     "shape": "heart"
+    },
+    "D": {
+     "color": "#3a9a57",
+     "shape": "plus"
+    }
+   }
+  },
   "christmas": {
    "name": "Christmas evening",
    "answers": {
@@ -860,6 +2107,27 @@ window.GSB_EDITOR_DATA = {
   },
   "deco": {
    "name": "Art Deco gala",
+   "answers": {
+    "A": {
+     "color": "#d9822b",
+     "shape": "star"
+    },
+    "B": {
+     "color": "#1f9fbf",
+     "shape": "hexagon"
+    },
+    "C": {
+     "color": "#b8326f",
+     "shape": "heart"
+    },
+    "D": {
+     "color": "#3a9a57",
+     "shape": "plus"
+    }
+   }
+  },
+  "primetime": {
+   "name": "Big prime-time show",
    "answers": {
     "A": {
      "color": "#d9822b",
@@ -945,6 +2213,7 @@ window.GSB_EDITOR_DATA = {
  ],
  "columns": [
   "round",
+  "round kind",
   "type",
   "question",
   "answer",
@@ -957,6 +2226,7 @@ window.GSB_EDITOR_DATA = {
   "time",
   "picture",
   "sound",
+  "category",
   "notes"
  ],
  "picture_ext": [
@@ -974,9 +2244,10 @@ window.GSB_EDITOR_DATA = {
   ".m4a"
  ],
  "ai": {
-  "examples": [
-   [
+  "examples": {
+   "buzz": [
     "Round 1",
+    "normal",
     "buzz",
     "Which planet in our solar system has the most moons?",
     "Saturn",
@@ -989,10 +2260,12 @@ window.GSB_EDITOR_DATA = {
     "",
     "",
     "",
-    "Also accept: the ringed planet"
+    "",
+    "About 270 moons, and more keep being found"
    ],
-   [
+   "choice": [
     "Round 1",
+    "normal",
     "choice",
     "Which of these animals can sleep standing up?",
     "",
@@ -1002,13 +2275,15 @@ window.GSB_EDITOR_DATA = {
     "Dolphin",
     "A",
     "",
-    "20",
+    "",
+    "",
     "",
     "",
     ""
    ],
-   [
+   "truefalse": [
     "Round 1",
+    "normal",
     "truefalse",
     "A group of flamingos is called a flamboyance.",
     "",
@@ -1021,9 +2296,158 @@ window.GSB_EDITOR_DATA = {
     "",
     "",
     "",
+    "",
+    ""
+   ],
+   "number": [
+    "Round 1",
+    "normal",
+    "number",
+    "How many bones are in the adult human body?",
+    "206",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
     ""
    ]
-  ],
+  },
+  "special_examples": {
+   "buzz": [
+    "",
+    "",
+    "buzz",
+    "What is the capital of Italy?",
+    "Rome",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   "choice": [
+    "",
+    "",
+    "choice",
+    "How many sides does a hexagon have?",
+    "",
+    "5",
+    "6",
+    "7",
+    "8",
+    "B",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   "truefalse": [
+    "",
+    "",
+    "truefalse",
+    "The Sun is a star.",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "true",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   "number": [
+    "",
+    "",
+    "number",
+    "How many keys does a standard piano have?",
+    "88",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ]
+  },
+  "wager_examples": {
+   "choice": [
+    "Final wager",
+    "wager",
+    "choice",
+    "Which is the smallest country in the world?",
+    "",
+    "Monaco",
+    "Vatican City",
+    "San Marino",
+    "Liechtenstein",
+    "B",
+    "",
+    "",
+    "",
+    "",
+    "Geography",
+    ""
+   ],
+   "truefalse": [
+    "Final wager",
+    "wager",
+    "truefalse",
+    "Mount Everest is the highest mountain above sea level.",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "true",
+    "",
+    "",
+    "",
+    "",
+    "Geography",
+    ""
+   ],
+   "number": [
+    "Final wager",
+    "wager",
+    "number",
+    "In which year did the Titanic sink?",
+    "1912",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "History",
+    ""
+   ]
+  },
   "levels": [
    {
     "id": "kids-young",
@@ -1060,6 +2484,46 @@ window.GSB_EDITOR_DATA = {
     "label": "Experts: very hard",
     "prompt": "experts on the topic, very hard"
    }
+  ],
+  "specials": [
+   {
+    "id": "speed",
+    "label": "Speed",
+    "count": 10,
+    "title": "Speed round",
+    "prompt": "a speed round: quick questions with short answers"
+   },
+   {
+    "id": "elimination",
+    "label": "Elimination",
+    "count": 8,
+    "title": "Elimination",
+    "prompt": "an elimination round (players lose lives for wrong answers)"
+   },
+   {
+    "id": "lightning",
+    "label": "Lightning",
+    "count": 5,
+    "title": "Lightning bonus",
+    "prompt": "a lightning bonus: one player answers quick questions in a row (no picture questions)"
+   },
+   {
+    "id": "wager",
+    "label": "Final wager",
+    "count": 1,
+    "title": "Final wager",
+    "prompt": "the final wager: players bet points on one last A-D question; give it a short category (shown while they bet, like \"Space\")"
+   }
+  ],
+  "default_types": [
+   "buzz",
+   "choice",
+   "truefalse"
+  ],
+  "ad_types": [
+   "choice",
+   "truefalse",
+   "number"
   ],
   "languages": [
    "English",

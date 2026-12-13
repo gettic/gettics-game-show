@@ -1,9 +1,9 @@
 /* Theme "Big prime-time show". Only looks: colors, fonts, plates, background.
    Layout lives in /show/show.css. Pi 3: no blur / backdrop-filter / animated shadows here;
    the beams, haze, glow and grain are baked into background.jpg. */
-@font-face { font-family: "Oswald"; src: url(fonts/oswald/Oswald-VF.ttf); font-weight: 200 700; }
-@font-face { font-family: "Barlow"; src: url(fonts/barlow/Barlow-Medium.ttf); font-weight: 500; }
-@font-face { font-family: "Barlow"; src: url(fonts/barlow/Barlow-SemiBold.ttf); font-weight: 600; }
+@font-face { font-family: "Oswald"; src: url(../_fonts/oswald/Oswald-VF.ttf); font-weight: 200 700; }
+@font-face { font-family: "Barlow"; src: url(../_fonts/barlow/Barlow-Medium.ttf); font-weight: 500; }
+@font-face { font-family: "Barlow"; src: url(../_fonts/barlow/Barlow-SemiBold.ttf); font-weight: 600; }
 
 .stage {
   --font-display: "Oswald", "DejaVu Sans Condensed", sans-serif;

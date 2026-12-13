@@ -13,7 +13,7 @@ COMMANDS: dict[str, dict] = {
     # show flow
     "next":          {"args": {}, "help": "One step on: start / reveal / continue / next question"},
     "start":         {"args": {}, "help": "Start the quiz from the lobby"},
-    "open_buzzers":  {"args": {}, "help": "Open the buzzers (when 'buzzers open' is set to host)"},
+    "open_buzzers":  {"args": {}, "help": "Open the buzzers (when the host opens them); in a final wager: end the bets and show the question; in a lightning bonus: start the bonus"},
     "judge_right":   {"args": {}, "help": "The player who buzzed is right"},
     "judge_wrong":   {"args": {}, "help": "The player who buzzed is wrong"},
     "reveal":        {"args": {}, "help": "End the question and show the answer"},
@@ -30,9 +30,20 @@ COMMANDS: dict[str, dict] = {
     "remove_player": {"args": {"player": (int, True)}, "help": "Remove a player"},
     "adjust_score":  {"args": {"player": (int, True), "delta": (int, True)}, "help": "Add/remove points"},
     "set_score":     {"args": {"player": (int, True), "score": (int, True)}, "help": "Set a score"},
+    # teams (when the quiz plays in teams; team = 0 for the first team)
+    "set_team":      {"args": {"player": (int, True), "team": (int, True)}, "help": "Put a player in a team"},
+    "shuffle_teams": {"args": {}, "help": "Mix the players into even teams at random"},
+    "adjust_team_score": {"args": {"team": (int, True), "delta": (int, True)}, "help": "Add/remove team points"},
+    # elimination and lightning bonus rounds
+    "adjust_lives":  {"args": {"player": (int, True), "delta": (int, True)},
+                      "help": "Elimination round: give or take lives (+1 brings back a player who is out)"},
+    "lightning_pick": {"args": {"player": (int, False), "team": (int, False)},
+                       "help": "Lightning bonus: pick who plays (a player, or a team when the quiz plays in teams), before it starts"},
     # hardware / sound
     "pair_mode":     {"args": {"on": (bool, True)}, "help": "Open/close pairing of new buzzers"},
     "identify":      {"args": {"player": (int, True)}, "help": "Blink a buzzer white to find it"},
+    "range_test":    {"args": {"buzzer": (int, True), "seconds": (int, False)},
+                      "help": "Signal test with one buzzer (seconds 1-120, default 30; 0 stops). Not during a question"},
     "mute":          {"args": {"on": (bool, True)}, "help": "Mute/unmute the show sounds"},
     "play_sound":    {"args": {}, "help": "Play the question's sound clip again on the show"},
     # handled by the hub (files)

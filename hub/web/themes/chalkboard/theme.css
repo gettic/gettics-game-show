@@ -1,0 +1,166 @@
+/* Theme "Chalkboard". Fonts (SIL Open Font License, see themes/_fonts/): Cabin Sketch, Patrick Hand.
+   Shared rules first, then this look. The A-D colors and shapes never change. */
+@font-face { font-family: "Cabin Sketch"; src: url(../_fonts/cabinsketch/CabinSketch-Bold.ttf); font-weight: 100 900; }
+@font-face { font-family: "Patrick Hand"; src: url(../_fonts/patrickhand/PatrickHand-Regular.ttf); font-weight: 100 900; }
+
+.stage {
+  --A: #d9822b; --B: #1f9fbf; --C: #b8326f; --D: #3a9a57;          /* never changes (the user's rule) */
+  --ok: #2fbf71; --bad: #e5484d; --warn: #f0a020;
+  --gold-lt: var(--accent);
+  background-color: var(--bg-color, #000);      /* each look adds its own background picture (paths are per file) */
+  color: var(--ink); font-family: var(--font-text);
+}
+.metal { color: var(--title-ink, var(--ink)); }
+.silver { color: var(--name-ink, var(--ink)); }
+.rule { background: var(--rule, var(--accent)); height: var(--rule-h, 2px) !important; }
+
+.top { color: var(--top-ink, var(--muted)); font-family: var(--top-font, var(--font-display)); font-size: var(--top-size, 26px);
+  letter-spacing: var(--top-track, 6px); font-weight: var(--top-weight, 500); text-transform: var(--top-case, uppercase); top: var(--top-y, 44px); }
+.top .rule { width: var(--top-rule-w, 300px); }
+.pill { color: var(--accent); }
+
+.plate { position: absolute; padding: 0; clip-path: none; background: var(--panel); border: var(--panel-border, 0);
+  border-radius: var(--radius, 0); box-shadow: var(--panel-shadow, none); }
+.plate > .in { background: none; clip-path: none; border-radius: inherit; }
+.qtext { color: var(--q-ink, var(--ink)); font-family: var(--q-font, var(--font-text)); font-weight: var(--q-weight, 600);
+  letter-spacing: var(--q-track, 0); text-transform: var(--q-case, none); }
+
+.chip { clip-path: none; background: var(--chip-bg, var(--panel)); border: var(--chip-border, 0); color: var(--chip-ink, var(--ink));
+  border-radius: var(--chip-radius, var(--radius, 0)); font-family: var(--chip-font, var(--font-text)); font-weight: 600;
+  box-shadow: var(--chip-shadow, none); }
+.chip::before { background: var(--pc); border-radius: var(--chip-dot-radius, 0); box-shadow: var(--dot-ring, none); }
+.chip.on { background: var(--chip-on-bg, var(--pc)); color: var(--chip-on-ink, #fff); border-color: var(--chip-on-border, transparent); }
+.chip.on::before { background: var(--chip-on-ink, #fff); }
+.chip.on .tick, .chip.on .pts { color: var(--chip-on-ink, #fff); }
+.chip .tick, .chip .pts { color: var(--accent); }
+.chip.lost { border: 2px dashed var(--warn); color: var(--warn); }
+
+/* answers: same colors and shapes everywhere; a solid color block + a panel */
+.ans { clip-path: none; padding: 0; background: none; border: var(--panel-border, 0); border-radius: var(--radius, 0); overflow: hidden;
+  box-shadow: var(--panel-shadow, none); }
+.ans .in { clip-path: none; padding: 0 50px 0 0; gap: 0; background: linear-gradient(90deg, var(--c) 0, var(--c) 150px, var(--panel-solid) 150px); }
+.ans.a { --c: var(--A); } .ans.b { --c: var(--B); } .ans.c { --c: var(--C); } .ans.d { --c: var(--D); }
+.ans .key { position: absolute; left: 0; width: 150px; bottom: 16px; text-align: center; font-size: 26px; color: #fff; font-family: var(--font-display); }
+.ans svg.shape { width: 150px; height: 96px; margin-top: -24px; }
+.ans svg.shape g { fill: #fff; stroke: none; }
+.ans .t { padding-left: 40px; color: var(--ans-ink, var(--ink)); }
+.ans .count, .ans .mark { color: var(--ans-ink, var(--ink)); }
+.ans.right { box-shadow: 0 0 0 5px var(--accent); }
+.ans.dim .in { background: linear-gradient(90deg, var(--c) 0, var(--c) 150px, var(--panel-solid) 150px); opacity: .35; }
+
+.ring-face { fill: var(--ring-face, var(--panel-solid)); stroke: var(--ring-edge, transparent); }
+.ring-bg { stroke: var(--ring-track, rgba(128,128,128,.25)); }
+.ring-fg { stroke: var(--ring-fg, var(--accent)); }
+.ring .num { color: var(--ring-ink, var(--ink)); font-family: var(--num-font, var(--font-display)); }
+.answered .big { color: var(--ink); font-family: var(--num-font, var(--font-display)); }
+.answered .lab { color: var(--accent); }
+
+.playerlight { background: radial-gradient(ellipse 50% 32% at 34% 50%, var(--pc-a), transparent 70%); opacity: var(--pl-opacity, .6); }
+.band { top: var(--band-y, 372px); height: var(--band-h, 330px); background: var(--band, transparent); }
+.band::before, .band::after { background: var(--band-line, transparent); }
+.bname { color: var(--name-ink, var(--ink)); font-family: var(--name-font, var(--font-display)); font-weight: var(--name-weight, 700);
+  text-transform: var(--name-case, uppercase); letter-spacing: var(--name-track, 4px); filter: none; }
+.btag { color: var(--tag-ink, var(--accent)); font-family: var(--tag-font, var(--font-display)); }
+.nextline { color: var(--muted); } .nextline b { color: var(--ink); }
+
+.open-pill { clip-path: none; background: var(--accent); color: var(--accent-ink, #fff); border-radius: var(--pill-radius, var(--radius, 0));
+  font-family: var(--font-display); border: var(--pill-border, 0); box-shadow: var(--pill-shadow, none); }
+.banner-lost { background: #5a1010; color: #fff; }
+.paused-veil { background: var(--veil, rgba(0,0,0,.7)); }
+.answer-plate .lab { color: var(--accent); }
+.result-line { color: var(--ink); }
+.status { color: var(--muted); }
+
+.sb-title { color: var(--title-ink, var(--ink)); font-family: var(--sb-font, var(--font-display)); font-weight: var(--sb-weight, 700);
+  letter-spacing: var(--sb-track, 12px); text-transform: var(--sb-case, uppercase); }
+.row { clip-path: none; background: var(--row-bg, var(--panel)); border: var(--row-border, var(--panel-border, 0));
+  border-radius: var(--radius, 0); box-shadow: var(--row-shadow, none); }
+.row .pc { box-shadow: var(--dot-ring, none); }
+.row .rank { background: var(--rank-bg, transparent); color: var(--rank-ink, var(--muted)); border: var(--rank-border, 0);
+  border-radius: var(--rank-radius, 50%); font-family: var(--num-font, var(--font-display)); }
+.row .nm { color: var(--ink); font-family: var(--row-font, var(--font-display)); text-transform: var(--row-case, uppercase);
+  letter-spacing: var(--row-track, 2px); font-weight: var(--row-weight, 600); }
+.row .score { color: var(--score-ink, var(--accent)); font-family: var(--num-font, var(--font-display)); }
+.row.r1 { background: var(--r1-bg, var(--row-bg, var(--panel))); border: var(--r1-border, var(--row-border, 0)); }
+.row.r1 .rank { background: var(--accent); color: var(--accent-ink, #fff); border: 0; }
+.row.r1 .nm { color: var(--r1-ink, var(--ink)); } .row.r1 .score { color: var(--r1-score, var(--score-ink, var(--accent))); }
+
+.slot { clip-path: none; background: var(--panel); border: var(--panel-border, 0); border-radius: var(--radius, 0); color: var(--ink); }
+.slot.empty { background: transparent; border: 2px dashed var(--muted); color: var(--muted); }
+.slot .num { color: var(--muted); } .slot .new { color: var(--accent); }
+.lobby-title .brand-small, .lobby-title .brand-big, .lobby-title .quiz { color: var(--title-ink, var(--ink)); }
+.join-hint, .host-hint { color: var(--ink); }
+
+/* "Chalkboard": a green school slate in a thin wooden frame, everything written in chalk.
+   Hand-drawn boxes = uneven border-radius (no pictures); the chalk grain on big text is one small mask tile (grain.png, source: bake/grain.html). */
+.stage { --bg-color: #26392f; --ink: #f4f4ec; --muted: #b9c4b8; --accent: #f7e37a; --accent-ink: #26392f;
+  --font-display: "Cabin Sketch", cursive; --font-text: "Patrick Hand", cursive;
+  --chalk: rgba(244,244,236,.85);
+  --sketch: 255px 18px 225px 18px / 18px 225px 18px 255px;
+  --panel: rgba(255,255,255,.025); --panel-solid: #2b3f34; --panel-border: 4px solid var(--chalk); --radius: var(--sketch);
+  --panel-shadow: 0 0 6px rgba(255,255,255,.12);
+  --chip-bg: transparent; --chip-border: 3px solid rgba(244,244,236,.6); --chip-radius: 18px 6px 22px 5px / 6px 20px 5px 18px;
+  --chip-on-bg: #f7e37a; --chip-on-ink: #26392f; --chip-font: "Patrick Hand", cursive;
+  --top-ink: #cfe4f7; --top-font: "Patrick Hand", cursive; --top-weight: 400; --top-track: 3px; --top-size: 38px; --top-case: none;
+  --q-weight: 400; --q-track: 0;
+  --name-weight: 700; --name-track: 0; --name-case: none; --tag-ink: #f7e37a; --tag-font: "Patrick Hand", cursive;
+  --ring-face: transparent; --ring-edge: transparent; --ring-track: rgba(244,244,236,.12); --ring-fg: #f7e37a; --ring-ink: #f4f4ec;
+  --row-bg: transparent; --row-border: 0; --row-weight: 700; --row-track: 0; --row-case: none; --score-ink: #f6a6c8;
+  --rank-bg: transparent; --rank-ink: #cfe4f7; --rank-border: 3px solid rgba(207,228,247,.75); --rank-radius: 48% 52% 45% 55% / 55% 45% 52% 48%;
+  --r1-bg: transparent; --r1-ink: #f7e37a; --r1-score: #f7e37a;
+  --sb-weight: 700; --sb-track: 4px; --sb-case: none; --title-ink: #f4f4ec;
+  --pl-opacity: .22; --chip-dot-radius: 3px;
+  background: #26392f url(background.jpg) 0 0 / 1920px 1080px no-repeat; }
+
+/* chalk look: a soft dusty edge on all text, grain on the big words */
+.stage { text-shadow: 0 0 2px rgba(255,255,255,.35); }
+.qtext, .bname, .sb-title, .btag, .open-pill, .ring .num, .row .nm, .row .score, .top {
+  -webkit-mask-image: url(grain.png); mask-image: url(grain.png); -webkit-mask-size: 240px; mask-size: 240px; }
+
+/* top line: written along a dashed chalk line */
+.top { top: 38px; }
+.top .rule { background: none; height: 0 !important; border-top: 3px dashed rgba(207,228,247,.5); width: 260px; }
+
+/* question */
+.qtext { font-size: 74px; line-height: 1.2; }
+.qplate.tall .qtext { font-size: 100px; } .qplate.tall .qtext.long { font-size: 76px; } .qplate.tall .qtext.xlong { font-size: 56px; }
+.qplate.small .qtext { font-size: 50px; }
+.qplate.tall { transform: rotate(-.4deg); }
+
+/* chips */
+.chips { bottom: 60px; gap: 14px; }
+.chip { font-size: 34px; padding: 6px 20px 6px 30px; text-transform: none; }
+.chips.many .chip { font-size: 32px; padding: 4px 18px 4px 28px; }
+.chip::before { left: 10px; top: 12px; bottom: 12px; width: 8px; }
+.chip.on { text-shadow: none; }
+
+/* buzz in: circled in yellow chalk */
+.open-pill { background: transparent; color: #f7e37a; border: 5px solid #f7e37a; border-radius: 50% 46% 52% 48% / 58% 50% 54% 46%;
+  font-family: "Cabin Sketch", cursive; font-weight: 700; font-size: 76px; letter-spacing: 6px; padding: 4px 90px; transform: translateX(-50%) rotate(-2deg); }
+
+/* buzzed */
+.bname { font-size: 250px; top: 330px; line-height: 1.25; text-shadow: 0 0 3px rgba(255,255,255,.4); transform: rotate(-3deg); transform-origin: 0 50%; max-width: 1150px; }
+.bname.long { font-size: 180px; top: 390px; } .bname.xlong { font-size: 124px; top: 440px; }
+.btag { top: 300px; font-size: 56px; letter-spacing: 2px; text-transform: none; }
+.btag::after { content: "!"; }
+.nextline { font-family: "Patrick Hand", cursive; font-size: 40px; letter-spacing: 0; top: 820px; }
+.nextline b { font-weight: 400; color: #cfe4f7; }
+.ring-fg { stroke-linecap: round; }
+.ring.big .num { font-family: "Cabin Sketch", cursive; font-weight: 700; font-size: 170px; }
+
+/* scoreboard: names written down a list, the leader circled in yellow */
+.sb-title { font-size: 116px; top: 28px; }
+.sb-title .rule { height: 18px !important; width: 620px; margin-top: -4px;
+  background: url(underline.svg) no-repeat; }
+.rows { top: 230px; gap: 10px 70px; }
+.row { border-bottom: 3px dashed rgba(244,244,236,.28); border-radius: 0; padding: 0 20px; }
+.row .rank { font-family: "Cabin Sketch", cursive; font-weight: 700; font-size: 34px; width: 70px; height: 70px; }
+.row .pc { width: 8px; height: 46%; border-radius: 4px; }
+.row .nm { font-size: 58px; }
+.row .score { font-family: "Cabin Sketch", cursive; font-size: 64px; font-weight: 700; }
+.row.r1 { border: 0; border-bottom: 3px dashed rgba(244,244,236,.28); }
+.row.r1 .rank { background: transparent; color: #f7e37a; border: 4px solid #f7e37a; }
+/* the leader's star is drawn (the chalk fonts have no star sign) */
+.row.r1 .nm::after { content: ""; display: inline-block; width: 36px; height: 36px; margin-left: 14px; background: #f7e37a;
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
+.status { font-family: "Patrick Hand", cursive; font-size: 24px; bottom: 22px; right: 40px; }

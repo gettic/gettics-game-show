@@ -5,7 +5,8 @@ events (same boot, event number already seen), and hands every event to `on_even
 Commands from the engine go out through send(); the link adds the command `id`.
 
 Transports (the --radio option):
-  auto                 Pi: find the CP2102 port in /dev/serial/by-id, accept it once hello says role hub_radio
+  auto                 Pi: try every USB serial port (last radio port first, then CP2102, then CH340, then others)
+                       and accept the one whose hello says role hub_radio
   serial:/dev/ttyUSB0  a fixed serial port (Linux, termios; standard library only)
   tcp:127.0.0.1:7777   the fake radio (gsb_hub.fakeradio) for PC tests
   none                 no radio (show and host pages still work; "radio lost" is shown)
@@ -86,6 +87,7 @@ class SerialTransport(Transport):
 
     def __init__(self, path: str, baud: int = BAUD):
         self.name = f"serial:{path}"
+        self.path = path
         try:
             import termios
         except ImportError:
@@ -148,20 +150,58 @@ class SerialTransport(Transport):
             pass
 
 
-def candidate_ports() -> list[str]:
-    """CP2102 ports first (PROTOCOL.md A2). CH340 boards are buzzers and never used as the radio."""
-    by_id = sorted(glob.glob("/dev/serial/by-id/usb-Silicon_Labs_CP210*"))
-    if by_id:
-        return by_id
+# USB serial chips seen on ESP32 boards (vendor:product). The chip alone never decides which port is the radio:
+# buzzers (donated boards, CH340) and a WROOM-32U hub radio can have the same chip, so every port must answer
+# with a hello of role "hub_radio" first (PROTOCOL.md A2). The chip only sets the order the ports are tried in.
+CHIPS = {"10c4": "CP210x", "1a86": "CH34x"}           # by USB vendor; CH9102 is also 1a86
+CHIP_ORDER = {"CP210x": 0, "CH34x": 1}                # anything else (FTDI, native USB/ACM) comes last
+
+
+def _usb_vendor(name: str, root: str) -> str | None:
+    """USB vendor id (lower-case hex) of a tty like 'ttyUSB0', read from sysfs; None if unknown."""
+    dev = os.path.join(root, "sys", "class", "tty", name, "device")
+    if not os.path.exists(dev):
+        return None
+    d = os.path.realpath(dev)
+    for _ in range(5):                       # ttyUSB: port -> interface -> USB device; ttyACM: interface -> device
+        try:
+            with open(os.path.join(d, "idVendor"), "r", encoding="ascii") as f:
+                return f.read().strip().lower()
+        except OSError:
+            parent = os.path.dirname(d)
+            if parent == d:
+                break
+            d = parent
+    return None
+
+
+def list_ports(root: str = "/") -> list[tuple[str, str]]:
+    """Every USB serial port as (path, chip name), chip 'other' if unknown."""
+    dev_dir = os.path.join(root, "dev")
+    by_id = {}
+    for link in glob.glob(os.path.join(dev_dir, "serial", "by-id", "*")):
+        base = os.path.basename(link).lower()
+        chip = "CP210x" if "silicon_labs" in base or "cp210" in base else "CH34x" if "1a86" in base else None
+        if chip:
+            by_id[os.path.realpath(link)] = chip
     out = []
-    for p in sorted(glob.glob("/dev/ttyUSB*") + glob.glob("/dev/ttyACM*")):
-        out.append(p)
-    ch340 = {os.path.realpath(p) for p in glob.glob("/dev/serial/by-id/usb-1a86*")}
-    return [p for p in out if os.path.realpath(p) not in ch340]
+    for p in sorted(glob.glob(os.path.join(dev_dir, "ttyUSB*")) + glob.glob(os.path.join(dev_dir, "ttyACM*"))):
+        chip = CHIPS.get(_usb_vendor(os.path.basename(p), root) or "") or by_id.get(os.path.realpath(p)) or "other"
+        out.append((p, chip))
+    return out
 
 
-def open_transport(spec: str) -> list:
-    """Return a list of factories to try in order (auto may give several ports)."""
+def candidate_ports(root: str = "/", prefer: str | None = None) -> list[str]:
+    """Ports to try for the hub radio, in order: the last port that answered as the radio, then CP210x, then
+    CH34x, then any other USB serial port. Each one is accepted only after a hello with role hub_radio."""
+    ports = list_ports(root)
+    ports.sort(key=lambda pc: (pc[0] != prefer, CHIP_ORDER.get(pc[1], 2), pc[0]))
+    return [p for p, _ in ports]
+
+
+def open_transport(spec: str, prefer: str | None = None) -> list:
+    """Return a list of factories to try in order (auto may give several ports; `prefer` = the port that was
+    the radio last time, tried first)."""
     if spec.startswith("tcp:"):
         host, _, port = spec[4:].rpartition(":")
         return [lambda: TcpTransport(host or "127.0.0.1", int(port))]
@@ -169,7 +209,7 @@ def open_transport(spec: str) -> list:
         path = spec[7:]
         return [lambda: SerialTransport(path)]
     if spec == "auto":
-        return [(lambda p=p: SerialTransport(p)) for p in candidate_ports()]
+        return [(lambda p=p: SerialTransport(p)) for p in candidate_ports(prefer=prefer)]
     raise ValueError(f"unknown radio spec '{spec}'")
 
 
@@ -207,6 +247,7 @@ class RadioLink:
         self.lock = threading.Lock()
         self.stop_flag = threading.Event()
         self.connected = False
+        self.port: str | None = None          # serial port that last answered as the hub radio (tried first)
         self.errors: list[dict] = []
         self.recent: dict[int, dict] = {}     # id -> command, the last RECENT_KEEP sent (for a "busy" resend)
         self.retry: list[tuple] = []          # (when, command) waiting to be sent once more
@@ -269,7 +310,7 @@ class RadioLink:
     # --- thread ---------------------------------------------------------------
     def _run(self):
         while not self.stop_flag.is_set():
-            factories = open_transport(self.spec)
+            factories = open_transport(self.spec, prefer=self.port)
             if not factories:
                 self.on_event({"ev": "link_down", "error": "no radio port found"})
             for make in factories:
@@ -340,6 +381,7 @@ class RadioLink:
         after = self.last_n if not new_boot else 0
         with self.lock:
             self.connected = True
+        self.port = getattr(tr, "path", None)
         # A2 step 3: replay what we missed (same boot) or everything since the restart (new boot)
         self.send({"cmd": "sync", "after": after, "boot": self.boot})
         if new_boot:
@@ -348,6 +390,7 @@ class RadioLink:
             self.send({"cmd": "config"})
         ev = dict(ev)
         ev["new_boot"] = new_boot
+        ev["port"] = self.port                # which serial port is the radio (the Pi flasher uses it, C1)
         self.on_event(ev)
 
     def _event(self, ev):

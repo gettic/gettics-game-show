@@ -1,6 +1,6 @@
 # Printing the cases
 
-The print files are in the release zip **`cases-v<version>.zip`** (for example `cases-v0.1.0.zip`), folder `stl/`.
+The print files are in the release zip **`cases-<version>.zip`** (for example `cases-v0.1.0.zip`; the version already starts with "v"), folder `stl/`.
 The `.scad` source files are in `scad/` if you want to change a size.
 
 Fit of printed parts: **not checked yet** (no part has been printed from these files). Print one buzzer first and
@@ -10,7 +10,7 @@ check it before printing a whole set.
 
 | Setting | Value |
 |---|---|
-| Material | **PLA** (switch to PETG only if parts crack in use) |
+| Material | **PLA** (switch to PETG only if parts crack in use). Any normal colour; **no carbon-fibre, metal-filled or glitter filament** and no metallic paint: they block the radio |
 | Layer height | 0.2 mm |
 | Walls (perimeters) | 4 |
 | Top / bottom layers | 5 / 4 |

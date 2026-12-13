@@ -4,6 +4,7 @@
 //     --colorscheme=Tomorrow --projection=p buzzer_steps.scad
 // Cameras used: 1 -640,-600,430,0,0,85 | 2-4 230,330,260,0,10,75 | 5 150,-190,140,0,0,38 | 6 440,560,330,0,0,90
 //               7 430,-200,260,0,15,85 | 8 210,430,280,0,20,80 | 9 330,330,220,0,20,80
+//               10 (buzzer_05b_usbc.png) 110,-90,120,0,14,10
 // Uses the real model, so the pictures follow every change to buzzer_case.scad.
 include <../buzzer/buzzer_case.scad>
 part = "none";          // switch off the case file's own output
@@ -46,11 +47,23 @@ if (step == 5) {
     translate([0, 0, -18]) { band(); top_leds(); }
   }
 }
-// 6: caps + band onto the front half
+// 10 (picture buzzer_05b_usbc): USB-C board slides into the bottom cap's back wall, 1 x M3 x 6 screw behind it
+if (step == 10) {
+  bottom_cap();
+  translate([0, -14, 10]) {
+    color("#2a2a8a") translate([-usbc_pcb_w/2, usbc_py0, usbc_pz0]) cube([usbc_pcb_w, usbc_pcb_l, usbc_pcb_t]);
+    color("#c8c8c8") translate([0, usbc_in_y + usbc_overhang, usbc_z]) rotate([90, 0, 0]) hull() for (s = [-1, 1])
+      translate([s*(usbc_sock_w - usbc_sock_h)/2, 0, 0]) cylinder(d = usbc_sock_h, h = usbc_sock_l);
+    color("#222222") for (i = [0:3]) translate([-3.81 + i*2.54, usbc_py0 + 1.5, usbc_pz0 + usbc_pcb_t]) cylinder(d = 1.2, h = 14);
+  }
+  translate([0, usbc_py0 - 2, usbc_z + 12]) rotate([-90, 0, 0]) arrow(16);
+  m3([usbc_scr[0], usbc_scr[1], usbc_pz0 + 22], [180, 0, 0], 6);
+}
+// 6: caps + band onto the front half (the USB-C board's right-angle plug goes into the board's micro-USB first)
 if (step == 6) {
   inside_front(); board_dummy();
   translate([0, 0, 30]) { top_cap(); band(); thumb_button(); top_leds(); }
-  translate([0, 0, -30]) bottom_cap();
+  translate([0, 0, -30]) { bottom_cap(); if (usbc) usbc_parts(); }
   arrow_z([sa - 6, 0, top_z + 42], 22);
   arrow_z([sa - 6, 0, -32], 22, false);
 }

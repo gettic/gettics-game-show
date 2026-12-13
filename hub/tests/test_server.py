@@ -152,6 +152,39 @@ class ServerTest(unittest.TestCase):
             save = json.load(f)
         self.assertEqual({p["id"]: p["score"] for p in save["players"]}[b3.bid], 1000)
 
+    def test_steal_in_a_round_with_its_own_rules_over_the_fake_radio(self):
+        import copy
+        from helpers import SAMPLE_QUIZ
+        from gsb_hub import quiz as quiz_mod
+        q = copy.deepcopy(SAMPLE_QUIZ)
+        q["rounds"][0]["settings"] = {"wrong_answer": "steal_next", "steal_points_pct": 40, "buzz_points": 500}
+        quiz_mod.save(os.path.join(self.tmp.path, "quizzes", "steal-quiz"), q)
+        self.login()
+        self.wait_state(lambda s: s["radio"]["connected"])
+        self.cmd("load_quiz", quiz_id="steal-quiz")
+        for m in MACS:
+            self.fake.request_pair(m)
+        self.assertTrue(self.fake.wait_for(lambda f: all(b.bid for b in f.buzzers.values())))
+        self.wait_state(lambda s: s["paired"] == 3)
+        for m in MACS:
+            self.fake.press(m)
+        self.wait_state(lambda s: len(s["players"]) == 3)
+        self.cmd("start")
+        self.wait_state(lambda s: s["mode"] and s["mode"]["open"])
+        b1, b2, b3 = (self.fake.buzzer(m) for m in MACS)
+        self.fake.press(b1.mac, after_ms=200)
+        self.fake.press(b2.mac, after_ms=260)
+        s = self.wait_state(lambda s: s["mode"]["state"] == "buzzed" and len(s["mode"]["queue"]) == 1)
+        self.assertEqual(s["mode"]["winner"], b1.bid)
+        self.cmd("judge_wrong")
+        s = self.wait_state(lambda s: s["mode"]["winner"] == b2.bid)
+        self.assertEqual(s["mode"]["steal"], {"on": True, "tries_left": 1, "points": 200})
+        show = self.state("show")
+        self.assertEqual(show["mode"]["steal"]["points"], 200)
+        self.cmd("judge_right")
+        s = self.wait_state(lambda s: s["phase"] == "reveal")
+        self.assertEqual({p["id"]: p["score"] for p in s["players"]}, {b1.bid: 0, b2.bid: 200, b3.bid: 0})
+
     def test_choice_round_and_radio_restart_mid_question(self):
         self.login()
         self.wait_state(lambda s: s["radio"]["connected"])
@@ -254,13 +287,37 @@ class ServerTest(unittest.TestCase):
                             ("/show/show.css", "text/css"), ("/common/client.js", "application/javascript"),
                             ("/themes/primetime/theme.css", "text/css"),
                             ("/themes/primetime/background.jpg", "image/jpeg"),
-                            ("/themes/primetime/fonts/oswald/Oswald-VF.ttf", "font/ttf"),
-                            ("/themes/primetime/fonts/oswald/OFL.txt", "text/plain"),
+                            ("/themes/_fonts/oswald/Oswald-VF.ttf", "font/ttf"),
+                            ("/themes/_fonts/oswald/OFL.txt", "text/plain"),
                             ("/themes/primetime/sounds/buzz.wav", "audio/wav")):
             st, ct, body = self.raw_get(path)
             self.assertEqual(st, 200, path)
             self.assertTrue(ct.startswith(ctype), f"{path}: {ct}")
             self.assertGreater(len(body), 100, path)
+
+    def test_static_files_revalidate_and_api_is_never_cached(self):
+        def get(path, headers=None):
+            c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+            c.request("GET", path, headers=headers or {})
+            r = c.getresponse()
+            body = r.read()
+            c.close()
+            return r, body
+        r, body = get("/show/show.css")
+        self.assertEqual((r.status, r.getheader("Cache-Control")), (200, "no-cache"))
+        etag, lm = r.getheader("ETag"), r.getheader("Last-Modified")
+        self.assertTrue(etag and lm)
+        r, body = get("/show/show.css", {"If-None-Match": etag})
+        self.assertEqual((r.status, body), (304, b""))
+        self.assertEqual(r.getheader("ETag"), etag)
+        r, body = get("/show/show.css", {"If-Modified-Since": lm})
+        self.assertEqual(r.status, 304)
+        r, body = get("/show/show.css", {"If-None-Match": '"something-else"', "If-Modified-Since": lm})
+        self.assertEqual(r.status, 200)                      # the ETag wins: a changed file is sent again
+        self.assertGreater(len(body), 100)
+        r, _ = get("/api/state?role=show")
+        self.assertEqual(r.getheader("Cache-Control"), "no-store")
+        self.assertIsNone(r.getheader("ETag"))
 
     def upload(self, path, data, header=True, cookie=True):
         c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)

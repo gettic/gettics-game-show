@@ -1,0 +1,37 @@
+{
+ "format": 1,
+ "title": "Team quiz night",
+ "description": "Two teams, with steals. Buzz-in with a picture reveal, closest number and a final wager. Replace the example questions with your own.",
+ "settings": {"teams": 2, "wrong_answer": "steal_next"},
+ "rounds": [
+  {
+   "title": "Round 1: Buzz in",
+   "questions": [
+    {"id": "q1", "type": "buzz", "text": "What is the largest planet in our solar system?", "answer": "Jupiter"},
+    {"id": "q2", "type": "buzz", "text": "Which country gave the Statue of Liberty to the United States?", "answer": "France"},
+    {"id": "q3", "type": "buzz", "text": "How many players does one football (soccer) team have on the pitch?", "answer": "Eleven", "notes": "Also accept: 11"},
+    {"id": "q4", "type": "picture_reveal", "text": "What is in the picture?", "answer": "A lighthouse", "picture": "media/lighthouse.jpg", "notes": "The picture starts blurry and gets clearer. Buzz in when you know it!"}
+   ]
+  },
+  {
+   "title": "Round 2: Closest number",
+   "questions": [
+    {"id": "q5", "type": "number", "text": "In which year did the first person walk on the Moon?", "answer": 1969,
+     "ranges": [{"from": null, "to": 1959}, {"from": 1960, "to": 1969}, {"from": 1970, "to": 1979}, {"from": 1980, "to": null}],
+     "notes": "Apollo 11, July 1969"},
+    {"id": "q6", "type": "number", "text": "How many bones are in the adult human body?", "answer": 206,
+     "ranges": [{"from": null, "to": 149}, {"from": 150, "to": 179}, {"from": 180, "to": 199}, {"from": 200, "to": null}]},
+    {"id": "q7", "type": "number", "text": "How many keys does a standard piano have?", "answer": 88,
+     "ranges": [{"from": null, "to": 69}, {"from": 70, "to": 79}, {"from": 80, "to": 89}, {"from": 90, "to": null}],
+     "notes": "52 white keys and 36 black keys"}
+   ]
+  },
+  {
+   "title": "Final wager",
+   "settings": {"round_kind": "wager"},
+   "questions": [
+    {"id": "q8", "type": "choice", "text": "Which is the smallest country in the world?", "options": ["Monaco", "Vatican City", "San Marino", "Liechtenstein"], "correct": "B", "category": "Geography"}
+   ]
+  }
+ ]
+}

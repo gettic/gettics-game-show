@@ -1,0 +1,65 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{margin:0;padding:0}html,body{width:1920px;height:1080px;overflow:hidden;background:#0b0d2b}
+canvas{width:1920px;height:1080px;image-rendering:pixelated;display:block}
+</style></head><body><canvas id="c" width="240" height="135"></canvas>
+<script>
+// "Pixel arcade" background: drawn at 240x135 and scaled 8x with hard edges (each art pixel = 8 screen pixels).
+// Palette in the spirit of the classic 16-colour fantasy consoles.
+const c = document.getElementById("c").getContext("2d");
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const px = (x, y, col, w = 1, h = 1) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
+// sky: hard colour bands with a 2-row checker dither between them
+const bands = [["#0b0d2b", 0], ["#141a45", 34], ["#1d2b53", 62], ["#2e2a66", 84], ["#4a2a6e", 98], ["#7e2553", 110]];
+for (let i = 0; i < bands.length; i++) {
+  const [col, y0] = bands[i], y1 = i + 1 < bands.length ? bands[i + 1][1] : 135;
+  px(0, y0, col, 240, y1 - y0);
+  if (i > 0) for (let x = 0; x < 240; x++) { if (x % 2 === 0) px(x, y0, bands[i - 1][0]); if (x % 2 === 1) px(x, y0 + 1, bands[i - 1][0]); }
+}
+// stars
+for (let i = 0; i < 90; i++) {
+  const x = Math.floor(rnd() * 240), y = Math.floor(rnd() * 95), col = rnd() < .3 ? "#fff1e8" : "#83769c";
+  if (y < 12 && x > 36 && x < 204) continue;                       // keep the top text line clear
+  px(x, y, col);
+}
+for (const [x, y] of [[22, 14], [204, 30], [150, 22], [60, 70], [228, 82], [110, 24]]) {      // bigger twinkles
+  px(x, y, "#fff1e8"); px(x - 1, y, "#c2c3c7"); px(x + 1, y, "#c2c3c7"); px(x, y - 1, "#c2c3c7"); px(x, y + 1, "#c2c3c7");
+}
+// a ringed pixel planet, top right
+const cx = 229, cy = 11, r = 8;
+for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) {
+  const d = x * x + y * y; if (d > r * r) continue;
+  const lit = (x + y) < -6 ? "#ffccaa" : (x + y) < 4 ? "#ffa300" : "#ab5236";
+  px(cx + x, cy + y, (y === -3 || y === 4) && lit !== "#ab5236" ? "#ab5236" : lit);
+}
+for (let x = -13; x <= 13; x++) {                       // ring in front of the planet's lower half
+  const y = Math.round(x * 0.22) + 2;
+  if (Math.abs(x) > 7 || y > 0) { px(cx + x, cy + y, "#fff1e8"); px(cx + x, cy + y + 1, "#c2c3c7"); }
+}
+// mountains: two layers, blocky
+function ridge(base, amp, col, step, s) {
+  seed = s; let h = base;
+  for (let x = 0; x < 240; x += step) {
+    h += Math.floor((rnd() - .5) * amp); h = Math.max(base - 16, Math.min(base + 6, h));
+    px(x, h, col, step, 135 - h);
+  }
+}
+ridge(104, 9, "#3b1f4e", 3, 11);
+ridge(114, 7, "#22123a", 2, 23);
+// ground: dark floor with a perspective grid (the chips and status sit on it)
+px(0, 120, "#0b0d2b", 240, 15);
+px(0, 120, "#ff004d", 240, 1);
+for (const y of [123, 127, 132]) px(0, y, "#3b1430", 240, 1);
+for (let i = -12; i <= 12; i++) {
+  let last = null;
+  for (let y = 121; y < 135; y++) {
+    const x = Math.round(120 + i * 10 * (1 + (y - 121) / 4));
+    const a = last === null ? x : Math.min(last + (i > 0 ? 1 : 0), x), b = last === null ? x : Math.max(last + (i < 0 ? -1 : 0), x);
+    px(Math.max(0, Math.min(a, b)), y, "#3b1430", Math.abs(b - a) + 1, 1); last = x;
+  }
+}
+// faint scanlines are baked here (every second screen row 8% darker) so the live page does nothing extra
+const big = document.createElement("canvas"); big.width = 1920; big.height = 1080;
+const g = big.getContext("2d"); g.imageSmoothingEnabled = false; g.drawImage(c.canvas, 0, 0, 1920, 1080);
+g.fillStyle = "rgba(0,0,0,.10)"; for (let y = 0; y < 1080; y += 4) g.fillRect(0, y, 1920, 2);
+document.body.replaceChild(big, c.canvas); big.style.cssText = "width:1920px;height:1080px;display:block";
+</script></body></html>

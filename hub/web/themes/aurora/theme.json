@@ -7,8 +7,8 @@
     "display": "Saira",
     "text": "Inter",
     "licenses": [
-      "fonts/saira/OFL.txt",
-      "fonts/inter/OFL.txt"
+      "../_fonts/saira/OFL.txt",
+      "../_fonts/inter/OFL.txt"
     ]
   },
   "answers": {

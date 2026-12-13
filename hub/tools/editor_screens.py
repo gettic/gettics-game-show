@@ -163,6 +163,7 @@ def main() -> int:
         shot("11_spreadsheet_import", csv="files/quiz-template.csv")
         shot("12_spreadsheet_problems", csv="data:text/csv;charset=utf-8," + urllib.parse.quote(BAD_CSV), csvname="my-questions.csv")
         shot("13_template_opened_1080p", size="1920,1080", tpl="mixed-quiz", sel="1,0")
+        shot("13b_template_picture_reveal", tpl="team-quiz-night", sel="0,3")
         offline = "file:///" + os.path.join(HUB, "web", "editor", "index.html").replace("\\", "/").replace("!", "%21") \
             + "?test=1&tpl=kids-party&sel=0,1"
         sh.shot("14_offline_from_a_folder", page=offline, size=LAPTOP, budget=4000)
@@ -196,8 +197,9 @@ def main() -> int:
         check("template makes a new quiz", os.path.isdir(os.path.join(root, "kids-party-quiz")))
         act(["click:[data-act=csv-new]"], csv="files/quiz-template.csv")
         got = load("quiz-template")
-        check("spreadsheet template makes a quiz with 5 questions",
-              sum(len(r["questions"]) for r in got["rounds"]) == 5 and got["rounds"][1]["questions"][0].get("kind") == "media")
+        check("spreadsheet template makes a quiz with 11 questions and its special rounds",
+              sum(len(r["questions"]) for r in got["rounds"]) == 11 and got["rounds"][1]["questions"][0].get("kind") == "media"
+              and [r.get("settings", {}).get("round_kind") for r in got["rounds"]][-2:] == ["speed", "wager"])
         act(["click:[data-act=arm][data-key=\"del:kids-party-quiz\"]", "click:[data-act=delete][data-id=kids-party-quiz]"])
         check("delete (two taps) moves the quiz to the trash",
               not os.path.exists(os.path.join(root, "kids-party-quiz")) and os.listdir(os.path.join(data, "trash")))
@@ -214,6 +216,10 @@ def main() -> int:
             sh.shot("17_ai_panel_no_key", page=ed(view="ai", aitopic="Retro video games from the 80s and 90s"), size=LAPTOP)
             keys.set_key(FAKE_KEY)
             sh.shot("18_ai_panel", page=ed(view="ai", aitopic="Retro video games from the 80s and 90s"), size=LAPTOP)
+            sh.shot("18b_ai_panel_special_rounds", size="1600,1100", page=ed(
+                view="ai", aitopic="Retro video games from the 80s and 90s",
+                act="click:[data-act=ai-type][data-v=number];click:[data-act=ai-special][data-v=speed];"
+                    "click:[data-act=ai-special][data-v=wager]"))
             sh.shot("21_host_ai_key_saved", page=host, size="390,1000", budget=3000)
             dom = sh.dump(host, budget=3000)
             check("host page: saved key shows only a hint", "sk-ant-…FAKE" in dom and FAKE_KEY not in dom

@@ -17,6 +17,7 @@
 
 #include "fw_pubkey.h"
 #include "gsb_buzzer.h"
+#include "gsb_util.h"
 
 namespace {
 
@@ -39,7 +40,7 @@ struct RxFrame {
 };
 
 QueueHandle_t g_rx;
-volatile int8_t g_lastRssi = 0;
+gsb::RssiBySender g_rssi;   // only touched in the Wi-Fi task (sniffer and receive callbacks)
 volatile uint64_t g_edge[gsb::BTN_COUNT] = {0, 0, 0, 0, 0};
 portMUX_TYPE g_mux = portMUX_INITIALIZER_UNLOCKED;
 Preferences g_prefs;
@@ -61,7 +62,10 @@ void IRAM_ATTR onEdge(void* arg) {
 
 void onPromisc(void* buf, wifi_promiscuous_pkt_type_t type) {
   if (type != WIFI_PKT_MGMT) return;   // ESP-NOW frames are management (action) frames
-  g_lastRssi = ((const wifi_promiscuous_pkt_t*)buf)->rx_ctrl.rssi;
+  const wifi_promiscuous_pkt_t* p = (const wifi_promiscuous_pkt_t*)buf;
+  uint8_t src[6];
+  // only ESP-NOW frames, stored per sender (other networks' beacons would give a wrong RSSI)
+  if (gsb::espNowSender(p->payload, p->rx_ctrl.sig_len, src)) g_rssi.put(src, (int8_t)p->rx_ctrl.rssi);
 }
 
 void handleRecv(const uint8_t* mac, const uint8_t* data, int len) {
@@ -70,7 +74,7 @@ void handleRecv(const uint8_t* mac, const uint8_t* data, int len) {
   f.t = esp_timer_get_time();   // receive time: the base of the fair press time
   memcpy(f.src, mac, 6);
   f.len = (uint8_t)len;
-  f.rssi = g_lastRssi;
+  f.rssi = g_rssi.get(mac);
   memcpy(f.d, data, len);
   xQueueSend(g_rx, &f, 0);
 }

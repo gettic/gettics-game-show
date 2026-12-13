@@ -314,6 +314,18 @@ module esp_dummy() {
   color("#111") for (yy = [0.8, esp_w-3.3]) translate([4, yy, -8.5]) cube([40, 2.5, 8.5]);
 }
 
+// Hub radio used by the compact case: ESP32-DevKitC-32U(E)-style board (ESP32-WROOM-32U,
+// u.FL antenna socket, no PCB antenna, no mounting holes). Sizes GUESS (54.4 x 27.9 mm).
+// Local frame: micro-USB end at x = 0, module + u.FL socket at x = l.
+function esp32u_ufl(l = 54.4, w = 27.9) = [l - 3, w - 5, 1.6 + 3.2];   // u.FL socket (GUESS position)
+module esp32u_dummy(l = 54.4, w = 27.9) {
+  color("#1a1a1a") cube([l, w, 1.6]);
+  color("silver") translate([l - 19.5, (w - 18)/2, 1.6]) cube([19.2, 18, 3.2]);   // WROOM-32U module
+  color("gold") translate(esp32u_ufl(l, w) - [1.5, 1.5, 0]) cube([3, 3, 1.2]);   // u.FL socket
+  color("silver") translate([-1, w/2 - 4, 1.6]) cube([6, 8, 3]);                // micro-USB
+  color("#111") for (yy = [0.8, w - 3.3]) translate([4, yy, -8.5]) cube([l - 8, 2.5, 8.5]);
+}
+
 module ssd_dummy() {
   color("#555") cube([ssd_w, ssd_l, ssd_h]);
   color("#111") translate([ssd_w/2+ad_off_x-ad_w/2, -ad_l, 0]) cube([ad_w, ad_l, ad_h]);

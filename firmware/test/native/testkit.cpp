@@ -9,16 +9,18 @@ namespace sim {
 
 std::string macOf(const uint8_t m[6]) { return gsb::macToStr(m); }
 
-void HubIOT::radioSend(const uint8_t* d, size_t n) {
+bool HubIOT::radioSend(const uint8_t* d, size_t n) {
   gsb::Reader r(d, n);
   gsb::Header h;
   if (r.header(h) && h.type == gsb::FT_ARM) {
     gsb::Targets t;
     r.targets(t);
     uint16_t copy = r.u16();
-    armSends.push_back({h.round, copy, w->now});
+    armSends.push_back({h.round, copy, w->now + txDelay});   // the moment it really goes on the air
   }
-  w->send(node, nullptr, d, n);
+  w->send(node, nullptr, d, n, txDelay);
+  dones.push_back({++queued, w->now + txDelay});
+  return true;
 }
 void HubIOT::setChannel(uint8_t ch) { w->nodes[node].ch = ch; }
 uint32_t HubIOT::random32() { return w->rnd(); }
@@ -82,6 +84,8 @@ Hub& World::addHub(uint8_t last, uint8_t ch) {
 void World::restartHub(Hub& h, uint8_t ch) {
   h.core.reset(new HubCore(h.io, nodes[h.node].mac, "test-hub", ch));
   h.io.armSends.clear();
+  h.io.dones.clear();   // the new boot counts its sends from 1 again
+  h.io.queued = 0;
   h.core->begin(now);
   h.collect();
 }
@@ -102,7 +106,7 @@ Buz& World::addBuzzer(const BuzzerStore& st) {
   return b;
 }
 
-void World::send(size_t from, const uint8_t* dest, const uint8_t* d, size_t n) {
+void World::send(size_t from, const uint8_t* dest, const uint8_t* d, size_t n, uint64_t queueDelay) {
   framesSent++;
   const Node& s = nodes[from];
   if (!s.on) return;
@@ -114,7 +118,7 @@ void World::send(size_t from, const uint8_t* dest, const uint8_t* d, size_t n) {
     for (int c = 0; c < copies; c++) {
       if (frand() < loss) continue;
       Pkt p;
-      p.at = now + minDelay + (maxDelay > minDelay ? rnd() % (maxDelay - minDelay + 1) : 0);
+      p.at = now + queueDelay + minDelay + (maxDelay > minDelay ? rnd() % (maxDelay - minDelay + 1) : 0);
       p.to = i;
       memcpy(p.src, s.mac, 6);
       p.ch = s.ch;
@@ -126,6 +130,16 @@ void World::send(size_t from, const uint8_t* dest, const uint8_t* d, size_t n) {
 
 void World::tickOnce() {
   now += step;
+  // send-done reports first (on the ESP32 they come right after the frame left, before any answer to it)
+  for (auto& h : hubs) {
+    auto& q = h->io.dones;
+    size_t k = 0;
+    while (k < q.size() && q[k].at <= now) {
+      h->core->onSendDone(q[k].no, q[k].at);
+      k++;
+    }
+    q.erase(q.begin(), q.begin() + k);
+  }
   // deliver what has arrived (in arrival order)
   std::vector<Pkt> due;
   std::vector<Pkt> rest;
@@ -136,7 +150,10 @@ void World::tickOnce() {
     Node& n = nodes[p.to];
     if (!n.on || n.ch != p.ch) continue;
     for (auto& h : hubs)
-      if (h->node == p.to) h->core->onRadio(p.src, p.d.data(), p.d.size(), -50, now);
+      if (h->node == p.to) {
+        int rssi = hubRssiJitter > 0 ? -50 - (int)(rnd() % (uint32_t)(hubRssiJitter + 1)) : -50;
+        h->core->onRadio(p.src, p.d.data(), p.d.size(), rssi, now);
+      }
     for (auto& b : buz)
       if (b->node == p.to) b->core->onRadio(p.src, p.d.data(), p.d.size(), -55, now);
   }

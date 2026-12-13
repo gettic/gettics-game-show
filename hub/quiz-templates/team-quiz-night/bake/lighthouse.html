@@ -1,0 +1,85 @@
+<!doctype html><html><head><meta charset="utf-8"><title>lighthouse.jpg</title></head><body>
+<!-- Draws the template picture media/lighthouse.jpg (made by code, no photo). Bake it headless:
+     python tools/bake_template_pictures.py  (writes ../media/lighthouse.jpg from the JPEG this page prints) -->
+<canvas id="c" width="1280" height="720"></canvas><pre id="out"></pre>
+<script>
+"use strict";
+(() => {
+const c = document.getElementById("c"), g = c.getContext("2d"), W = 1280, H = 720, SEA = 470;
+let seed = 11; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+// sky: dusk, warm at the horizon
+let gr = g.createLinearGradient(0, 0, 0, SEA);
+gr.addColorStop(0, "#1b1f4b"); gr.addColorStop(0.45, "#5a3a7a"); gr.addColorStop(0.8, "#e0766a"); gr.addColorStop(1, "#f7b56b");
+g.fillStyle = gr; g.fillRect(0, 0, W, SEA);
+g.fillStyle = "#fff";
+for (let i = 0; i < 90; i++) { g.globalAlpha = 0.3 + rnd() * 0.6; g.beginPath(); g.arc(rnd() * W, rnd() * 220, rnd() * 1.6 + 0.4, 0, 7); g.fill(); }
+g.globalAlpha = 1;
+// low sun
+gr = g.createRadialGradient(330, SEA, 10, 330, SEA, 180);
+gr.addColorStop(0, "rgba(255,236,170,1)"); gr.addColorStop(0.35, "rgba(255,200,120,0.8)"); gr.addColorStop(1, "rgba(255,170,100,0)");
+g.fillStyle = gr; g.fillRect(150, SEA - 180, 360, 180);
+g.fillStyle = "#ffe7a8"; g.beginPath(); g.arc(330, SEA, 62, Math.PI, 0); g.fill();
+// clouds
+g.fillStyle = "rgba(255,190,170,0.55)";
+for (const [x, y, s] of [[120, 120, 1], [560, 90, 1.3], [980, 150, 0.9], [760, 230, 0.7]]) {
+  g.beginPath(); g.ellipse(x, y, 90 * s, 16 * s, 0, 0, 7); g.ellipse(x + 50 * s, y - 10 * s, 60 * s, 18 * s, 0, 0, 7); g.fill();
+}
+// sea
+gr = g.createLinearGradient(0, SEA, 0, H);
+gr.addColorStop(0, "#3d4f86"); gr.addColorStop(1, "#141d3d");
+g.fillStyle = gr; g.fillRect(0, SEA, W, H - SEA);
+g.fillStyle = "rgba(255,221,150,0.55)";                     // the sun's path on the water
+for (let i = 0; i < 26; i++) { const y = SEA + 6 + i * 9, w = 120 - i * 3 + rnd() * 30; g.fillRect(330 - w / 2 + (rnd() - 0.5) * 30, y, w, 3); }
+g.strokeStyle = "rgba(200,215,255,0.35)"; g.lineWidth = 2;  // little waves
+for (let i = 0; i < 60; i++) { const x = rnd() * W, y = SEA + 20 + rnd() * (H - SEA - 30); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 12, y - 5, x + 24, y); g.stroke(); }
+// sailboat
+g.fillStyle = "#2a2440"; g.beginPath(); g.moveTo(560, 520); g.lineTo(640, 520); g.lineTo(625, 536); g.lineTo(575, 536); g.closePath(); g.fill();
+g.fillStyle = "#f4ead8"; g.beginPath(); g.moveTo(600, 440); g.lineTo(600, 515); g.lineTo(560, 515); g.closePath(); g.fill();
+g.fillStyle = "#e9d9bd"; g.beginPath(); g.moveTo(604, 450); g.lineTo(604, 515); g.lineTo(632, 515); g.closePath(); g.fill();
+// birds
+g.strokeStyle = "#2a2440"; g.lineWidth = 3;
+for (const [x, y] of [[470, 200], [505, 185], [530, 215]]) { g.beginPath(); g.moveTo(x - 12, y - 6); g.quadraticCurveTo(x - 5, y - 8, x, y); g.quadraticCurveTo(x + 5, y - 8, x + 12, y - 6); g.stroke(); }
+// cliff
+g.fillStyle = "#2b2338";
+g.beginPath(); g.moveTo(760, H); g.lineTo(790, 560); g.lineTo(840, 520); g.lineTo(900, 470); g.lineTo(1010, 440); g.lineTo(1120, 445);
+g.lineTo(1200, 470); g.lineTo(1280, 455); g.lineTo(W, H); g.closePath(); g.fill();
+g.fillStyle = "#3b3150";
+g.beginPath(); g.moveTo(840, 520); g.lineTo(900, 470); g.lineTo(1010, 440); g.lineTo(1000, 480); g.lineTo(930, 520); g.lineTo(880, 600); g.closePath(); g.fill();
+g.fillStyle = "rgba(230,240,255,0.7)";                       // surf at the rocks
+for (let i = 0; i < 14; i++) { const t = i / 13; g.beginPath(); g.ellipse(742 + 30 * t + rnd() * 8, 712 - 150 * t, 16, 4, 0, 0, 7); g.fill(); }
+// light beams
+g.fillStyle = "rgba(255,240,180,0.22)";
+g.beginPath(); g.moveTo(1040, 205); g.lineTo(560, 120); g.lineTo(580, 260); g.closePath(); g.fill();
+g.beginPath(); g.moveTo(1080, 205); g.lineTo(1280, 150); g.lineTo(1280, 260); g.closePath(); g.fill();
+// lighthouse tower (tapered, red and white stripes)
+const base = 445, top = 230, bw = 62, tw = 38, cx = 1060;
+const xAt = (y, side) => cx + side * (tw + (bw - tw) * (y - top) / (base - top));
+const stripes = 6;
+for (let i = 0; i < stripes; i++) {
+  const y0 = top + (base - top) * i / stripes, y1 = top + (base - top) * (i + 1) / stripes;
+  g.fillStyle = i % 2 ? "#f3efe6" : "#d4313a";
+  g.beginPath(); g.moveTo(xAt(y0, -1), y0); g.lineTo(xAt(y0, 1), y0); g.lineTo(xAt(y1, 1), y1); g.lineTo(xAt(y1, -1), y1); g.closePath(); g.fill();
+}
+g.fillStyle = "rgba(0,0,0,0.18)";                            // shade on one side
+g.beginPath(); g.moveTo(cx + 8, top); g.lineTo(xAt(top, 1), top); g.lineTo(xAt(base, 1), base); g.lineTo(cx + 12, base); g.closePath(); g.fill();
+g.fillStyle = "#3a2f45"; g.fillRect(cx - 10, base - 40, 20, 40);        // door
+g.fillStyle = "#3a2f45"; g.fillRect(cx - 6, 300, 12, 18); g.fillRect(cx - 6, 370, 12, 18);   // windows
+// gallery, lantern room, roof
+g.fillStyle = "#2a2440"; g.fillRect(cx - 56, top - 10, 112, 12);
+g.fillStyle = "#2a2440"; for (let x = cx - 52; x <= cx + 52; x += 13) g.fillRect(x, top - 30, 3, 20);
+g.fillRect(cx - 56, top - 32, 112, 4);
+g.fillStyle = "#fff4c2"; g.fillRect(cx - 30, top - 70, 60, 58);
+gr = g.createRadialGradient(cx, top - 42, 4, cx, top - 42, 90);
+gr.addColorStop(0, "rgba(255,250,210,0.95)"); gr.addColorStop(1, "rgba(255,240,170,0)");
+g.fillStyle = gr; g.beginPath(); g.arc(cx, top - 42, 90, 0, 7); g.fill();
+g.strokeStyle = "#2a2440"; g.lineWidth = 4; g.strokeRect(cx - 30, top - 70, 60, 58);
+g.beginPath(); g.moveTo(cx, top - 70); g.lineTo(cx, top - 12); g.stroke();
+g.fillStyle = "#d4313a"; g.beginPath(); g.moveTo(cx - 40, top - 70); g.lineTo(cx, top - 108); g.lineTo(cx + 40, top - 70); g.closePath(); g.fill();
+g.fillStyle = "#2a2440"; g.beginPath(); g.arc(cx, top - 110, 6, 0, 7); g.fill();
+// keeper's cottage
+g.fillStyle = "#efe6d6"; g.fillRect(1130, 405, 90, 45);
+g.fillStyle = "#8f2a33"; g.beginPath(); g.moveTo(1122, 407); g.lineTo(1175, 375); g.lineTo(1228, 407); g.closePath(); g.fill();
+g.fillStyle = "#ffd77a"; g.fillRect(1148, 418, 16, 14); g.fillRect(1188, 418, 16, 14);
+document.getElementById("out").textContent = c.toDataURL("image/jpeg", 0.86);
+})();
+</script></body></html>

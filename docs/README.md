@@ -14,7 +14,7 @@ Do them in this order:
 | 4 | [Wiring](wiring.md) | Which wire goes to which pin |
 | 5 | [Build a buzzer](build-buzzer.md) | Put a buzzer together, with its battery hatch |
 | 6 | [Build the hub](build-hub.md) | Put the hub together |
-| 7 | [Pi setup by hand](pi-setup-manual.md) | Only until the ready-made SSD image is released |
+| 7 | [Pi setup by hand](pi-setup-manual.md) | Optional: a simpler hand setup on one microSD card, instead of the ready-made SSD image from the release |
 
 **Tools:** a 3D printer (we use a Bambu Lab A1, 256 x 256 mm bed; every part fits much smaller beds too), a small
 Phillips screwdriver, a hex key for your M3 screws, a soldering iron for the few wire joints, side cutters, a lighter

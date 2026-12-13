@@ -18,7 +18,7 @@ class SettingsTest(unittest.TestCase):
         self.assertEqual(d["choice_answer_change"], "locked")
         self.assertEqual(d["choice_points"], "speed")
         self.assertEqual((d["choice_points_min"], d["choice_points_max"]), (500, 1000))
-        self.assertEqual(d["theme"], "primetime")
+        self.assertEqual(d["theme"], "pixel")
         self.assertEqual(d["join_mode"], "press_to_join")
         self.assertEqual(d["buzz_points"], 1000)
         self.assertEqual(d["choice_time_s"], 20)

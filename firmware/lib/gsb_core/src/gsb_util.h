@@ -32,6 +32,20 @@ bool hexToBytes(const std::string& s, uint8_t* out, size_t n);   // exactly 2n h
 bool base64Decode(const std::string& s, uint8_t* out, size_t cap, size_t* outLen);
 std::string hex32(uint32_t v);               // 8 lowercase hex chars
 
+// RSSI per sender. The Wi-Fi sniffer that gives us the RSSI sees every management frame on the channel (other
+// networks' beacons too), so only ESP-NOW frames count, and each reading is looked up by the sender's MAC.
+// espNowSender: true if `frame` (raw 802.11 frame from the sniffer) is an ESP-NOW frame; then src = its sender.
+bool espNowSender(const uint8_t* frame, size_t len, uint8_t src[6]);
+struct RssiBySender {
+  static constexpr int N = 8;
+  uint8_t mac[N][6] = {};
+  int8_t rssi[N] = {};
+  bool used[N] = {};
+  int next = 0;
+  void put(const uint8_t m[6], int8_t r);   // newest reading for that sender
+  int8_t get(const uint8_t m[6]) const;     // 0 = no reading for that sender
+};
+
 // Li-ion cell voltage -> percent (4.15 V = 100 %, 3.30 V = 0 %), piecewise linear.
 uint8_t batteryPercent(uint16_t mv);
 constexpr uint16_t BATTERY_EMPTY_MV = 3300;

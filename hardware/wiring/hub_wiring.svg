@@ -79,7 +79,20 @@
   </g>
 
   <text x="20" y="565" font-weight="bold">USB and power:</text>
-  <text x="20" y="585" font-size="13">Pi inner USB pair: SSD (USB-SATA cable) + hub radio (ESP32 NodeMCU, micro-USB cable), each via a 90-degree adapter.</text>
+  <text x="20" y="585" font-size="13">Pi inner USB pair: SSD (USB-SATA cable) + hub radio (ESP32-WROOM-32U board, micro-USB cable), each via a 90-degree adapter.</text>
   <text x="20" y="605" font-size="13">Power: USB-C socket (5 A) - rocker switch (in the + wire) - micro-USB screw-terminal plug - the Pi's power socket.</text>
   <text x="20" y="625" font-size="13">Outer USB pair + LAN: free, behind the side hatch.</text>
+
+  <!-- radio + antenna -->
+  <rect x="800" y="80" width="160" height="70" rx="6" fill="#1a1a1a"/>
+  <text x="880" y="102" fill="#fff" text-anchor="middle" font-size="12">Hub radio (WROOM-32U)</text>
+  <rect x="915" y="112" width="12" height="12" fill="#d4af37"/>
+  <text x="880" y="140" fill="#ccc" text-anchor="middle" font-size="11">gold u.FL socket</text>
+  <rect x="820" y="230" width="22" height="120" rx="2" fill="#c62828"/>
+  <text x="852" y="280" font-size="12">Sticker antenna</text>
+  <text x="852" y="296" font-size="12">(FPC, 2.4 GHz)</text>
+  <text x="852" y="312" font-size="11" fill="#666">inside the right wall</text>
+  <path d="M831 230 C 831 190, 921 200, 921 124" fill="none" stroke="#ff8a80" stroke-width="3"/>
+  <text x="852" y="332" font-size="11" fill="#444">Plug in before power,</text>
+  <text x="852" y="346" font-size="11" fill="#444">once only.</text>
 </svg>

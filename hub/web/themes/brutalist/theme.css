@@ -1,7 +1,7 @@
-/* Theme "Brutalist". Fonts (SIL Open Font License, see each fonts/ folder): Archivo Black, Inter.
+/* Theme "Brutalist". Fonts (SIL Open Font License, see themes/_fonts/): Archivo Black, Inter.
    Shared rules first, then this look. The A-D colors and shapes never change. */
-@font-face { font-family: "Archivo Black"; src: url(fonts/archivoblack/ArchivoBlack-Regular.ttf); font-weight: 100 900; }
-@font-face { font-family: "Inter"; src: url(fonts/inter/Inter-VF.ttf); font-weight: 100 900; }
+@font-face { font-family: "Archivo Black"; src: url(../_fonts/archivoblack/ArchivoBlack-Regular.ttf); font-weight: 100 900; }
+@font-face { font-family: "Inter"; src: url(../_fonts/inter/Inter-VF.ttf); font-weight: 100 900; }
 
 .stage {
   --A: #d9822b; --B: #1f9fbf; --C: #b8326f; --D: #3a9a57;          /* never changes (the user's rule) */
@@ -107,6 +107,9 @@
   background: #d8d5ce url(background.jpg) 0 0 / 1920px 1080px no-repeat; }
 .top { justify-content: flex-start; left: 60px; top: 34px; } .top .rule { display: none; }
 .top > * { background: #000; color: #fff; padding: 4px 16px; }
+.top > .sep { display: none; }   /* the boxes already split the parts: no empty box for the dot */
+/* closest number: black on the white box, the label marked like a highlighter (yellow text would vanish on white) */
+.numbox .lab { color: #000; background: var(--accent); padding: 2px 10px; font-size: 20px; letter-spacing: 3px; white-space: nowrap; }
 .qplate.tall { left: 60px; right: 60px; } .qplate.tall .qtext { font-size: 88px; line-height: .98; }
 .qplate.small { left: 60px; right: 520px; top: 110px; height: 170px; } .qplate.small .qtext { font-size: 40px; }
 .qplate > .in { justify-content: flex-start; text-align: left; padding: 0 50px; }
@@ -123,3 +126,6 @@
 .row .rank { font-weight: 900; }
 .chips { gap: 10px; }
 .chip { min-width: 0; padding: 6px 16px 6px 26px; font-size: 24px; }
+.chip .pts { word-spacing: .2em; }   /* "+1 000": Inter's heavy space is too thin to see at chip size */
+/* final wager: the category marked like a highlighter (yellow text would vanish on the white plate) */
+.qtext.wcat b { color: inherit; background: var(--accent); padding: 0 .15em; }

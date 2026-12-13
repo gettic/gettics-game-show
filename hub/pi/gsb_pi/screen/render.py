@@ -7,7 +7,7 @@ from xml.sax.saxutils import escape
 from .layout import BG, H, W
 
 FONT_DIRS = (
-    ("web", "themes", "primetime", "fonts", "barlow"),          # inside the app folder
+    ("web", "themes", "_fonts", "barlow"),          # inside the app folder
 )
 DEJAVU = {True: "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
           False: "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"}

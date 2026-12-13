@@ -16,6 +16,9 @@
 //    card slot.
 //  - The 2.5" SSD lies UNDER the Pi, pressed down by the tray the Pi sits on.
 //  - FRONT: the 2" screen, angled, as in the first design.
+//  - RADIO: ESP32-WROOM-32U board (u.FL socket) in a snap cradle on the tray; its
+//    flexible sticker antenna (FPC, 2.4 GHz) sits on the inside of the RIGHT wall,
+//    upper part, held by a ledge + 2 end clips (plastic wall only, nothing metal near).
 // Hatches: printed pivot pegs snap into the opening sides (no screws, no pin).
 //
 // Parts (each prints flat, no supports):
@@ -23,7 +26,7 @@
 // Shared stand-ins/helpers come from hub_case.scad (first design, unchanged).
 // Sizes marked GUESS are not confirmed. Fit of printed parts: not checked.
 // =====================================================================
-use <hub_case.scad>  // pi_dummy, esp_dummy, ssd_dummy, rounded_box, csk, clamp_bar
+use <hub_case.scad>  // pi_dummy, esp32u_dummy, esp32u_ufl, ssd_dummy, rounded_box, csk, clamp_bar
 
 /* [Show] */
 part = "assembly"; // [assembly, exploded, section, shell, tray, lid, front_panel, adapter_bar, port_hatch, sd_hatch]
@@ -51,8 +54,17 @@ tray_t = 2.5;
 ad_l = 40; ad_w = 46; ad_h = 12;   // GUESS: head of the Elgiganten 56332 cable. Plug-on adapter board: ad_l ~ 12
 ad_front = 12;
 
-/* [ESP32 radio] */
-esp_l = 48; esp_w = 26; esp_hole_inset = 2.5; esp_standoff_h = 10;  // GUESS
+/* [ESP32 radio: ESP32-DevKitC-32U(E)-style board, WROOM-32U + u.FL, no mounting holes] */
+esp_l = 54.4; esp_w = 27.9;   // GUESS: measure the real board
+esp_standoff_h = 10;          // board bottom above the tray (header pins point down, ~8.5 mm)
+esp_shift = 10;               // board kept this far back from the right wall (away from the antenna)
+cradle_t = 1.6;               // cradle walls; the 2 front snap arms are 1.2 mm thick
+snap_w = 10; lip = 1;         // snap arm width, lip over the board edge
+end_rest = 3;                 // GUESS: free PCB at each short end (header pins start after it)
+
+/* [Antenna: flexible 2.4 GHz FPC sticker, u.FL (Elecrow WAW24040A, size not listed)] */
+fpc_l = 50; fpc_w = 10; fpc_t = 1;   // GUESS: measure the real antenna, then set these
+fpc_y0 = 33; fpc_z0 = 27;            // on the right wall's inner face, upper part
 
 /* [Screen panel] */
 tilt = 30; panel_len = 40; panel_t = 3;
@@ -92,7 +104,9 @@ dz = panel_len*cos(tilt); dy = panel_len*sin(tilt); z_low = wall_h - dz;
 
 function piw(lx, ly) = [pi_x1 - lx, pi_y1 - ly];
 pk_y1 = piw(0, 40.4).y + 1.3 + wall;   // divider between inner and outer USB pair
-esp_x0 = OX - wall - 1 - esp_l; esp_y0 = pi_y1 - 56 - 30;
+esp_x0 = OX - wall - 1 - esp_shift - esp_l; esp_y0 = pi_y1 - 56 - 33;   // in front of the Pi's GPIO side
+esp_zb = tray_top + esp_standoff_h;                                        // radio board bottom
+fpc_x = OXn - wall;                                                        // right wall inner face
 sd = piw(0, sd_center_y);
 d_y0 = sd.y - 10; d_y1 = sd.y + 26;
 ph_y0 = pk_y1 + 1; ph_L = y_bi - 1 - ph_y0; ph_z = 12; ph_H = wall_h - 3 - ph_z;
@@ -231,22 +245,66 @@ module shell() {
     }
     at_port_hatch() stop_lip_local(ph_L, ph_H);
     at_sd_hatch() stop_lip_local(sh_L, sh_H);
+    fpc_holder();
+  }
+}
+
+// Antenna holder on the right wall's inner face: a ledge the FPC stands on (45-degree
+// underside, prints without supports) and a channel at each end the FPC slides down into.
+// Each channel's end piece has a window for the cable, whichever end it leaves from.
+module fpc_holder() {
+  slot = fpc_t + 0.4; fx = fpc_x - slot - 1.2;
+  hull() {   // ledge
+    translate([fpc_x - 0.01, fpc_y0 - 3, fpc_z0 - 5]) cube([0.01, fpc_l + 6, 5]);
+    translate([fx, fpc_y0 - 3, fpc_z0 - 1.5]) cube([slot + 1.2, fpc_l + 6, 1.5]);
+  }
+  for (e = [0, 1]) {
+    y_in = e == 0 ? fpc_y0 : fpc_y0 + fpc_l;     // FPC end
+    d = e == 0 ? -1 : 1;                          // outward
+    // finger in front of the FPC end (3 mm overlap)
+    translate([fx, e == 0 ? y_in - 1.5 : y_in - 3, fpc_z0 - 0.01]) cube([1.2, 4.5, fpc_w]);
+    // end piece joining finger and wall, with a cable window (fpc_z0+2 .. +7)
+    difference() {
+      translate([fx, e == 0 ? y_in - 3 : y_in + 1.5, fpc_z0 - 0.01]) cube([slot + 1.21, 1.5, fpc_w]);
+      translate([fx - 1, e == 0 ? y_in - 4 : y_in + 0.5, fpc_z0 + 2]) cube([slot + 3, 3.5, 5]);
+    }
   }
 }
 
 // ============================= TRAY ==================================
 function pi_hole_w() = [for (h = pi_holes) piw(h.x, h.y)];
-function esp_holes() = [for (i = [esp_hole_inset, esp_l-esp_hole_inset], j = [esp_hole_inset, esp_w-esp_hole_inset]) [esp_x0+i, esp_y0+j]];
+// Radio cradle (no screws): the board's short ends rest on 2 blocks; it hooks under the
+// back lip first, then the front edge is pushed down until the 2 snap arms click over it.
+// USB end and antenna end stay open (cable + u.FL), corner posts stop it sliding.
+module radio_cradle() {
+  x0 = esp_x0 - 0.3; x1 = esp_x0 + esp_l + 0.3; y0 = esp_y0 - 0.3; y1 = esp_y0 + esp_w + 0.3;
+  zt = esp_zb + 1.6;                                   // board top
+  h = zt + lip + 0.2 - tray_top + 0.1;
+  for (xr = [x0, x1 - end_rest]) translate([xr, y0 + 4.5, tray_top - 0.1]) cube([end_rest, y1 - y0 - 9, esp_zb - tray_top + 0.1]);
+  // back wall + fixed lip
+  translate([x0 + 6, y1, tray_top - 0.1]) cube([x1 - x0 - 12, cradle_t, h]);
+  translate([x0 + 6, y1 - lip, zt + 0.2]) cube([x1 - x0 - 12, lip + 0.01, 1.2]);
+  // front snap arms with lead-in
+  for (f = [0.25, 0.75]) {
+    xa = x0 + f*(x1 - x0) - snap_w/2;
+    translate([xa, y0 - 1.2, tray_top - 0.1]) cube([snap_w, 1.2, h]);
+    hull() {
+      translate([xa, y0 - 0.01, zt + 0.2]) cube([snap_w, lip, 0.4]);
+      translate([xa, y0 - 0.01, zt + 0.2 + 1.4]) cube([snap_w, 0.01, 0.01]);
+    }
+  }
+  // corner posts at both ends (outside the board, clear of the USB plug and the u.FL)
+  for (xr = [x0 - cradle_t, x1], yr = [y0, y1 - 5]) translate([xr, yr, tray_top - 0.1]) cube([cradle_t, 5, h - 1.2]);
+}
 module tray() {
   color(tray_col) difference() {
     union() {
       translate([wall+clear, ssd_y0, tray_bot]) cube([OX-2*wall-2*clear, y_bi-clear-ssd_y0, tray_t]);
       for (p = pi_hole_w()) translate([p.x, p.y, tray_top-0.1]) cylinder(d=6, h=pi_standoff_h+0.1);
-      for (p = esp_holes()) translate([p.x, p.y, tray_top-0.1]) cylinder(d=6, h=esp_standoff_h+0.1);
+      radio_cradle();
     }
     for (p = tray_holes()) translate([p.x, p.y, tray_top]) csk(tray_t+1);
     for (p = pi_hole_w()) translate([p.x, p.y, tray_top+0.8]) cylinder(d=m25_pilot, h=pi_standoff_h);
-    for (p = esp_holes()) translate([p.x, p.y, tray_top+0.8]) cylinder(d=m25_pilot, h=esp_standoff_h);
   }
 }
 
@@ -313,9 +371,20 @@ module power_dummies() {
   }
   color("#c03030") translate([OX+(dock_d-wall)/2-0.4, sd.y+10.2, sh_z+4]) cube([0.8, 11, 15]);  // spare card
 }
+module radio_placed(lift = 0) { translate([esp_x0, esp_y0, esp_zb + lift]) esp32u_dummy(esp_l, esp_w); }
+// FPC antenna + its u.FL cable (stand-ins). The cable runs down the wall and along the
+// tray to the board's u.FL socket, never across the antenna.
+module antenna_dummy() {
+  color("#c62828") translate([fpc_x - fpc_t, fpc_y0, fpc_z0]) cube([fpc_t, fpc_l, fpc_w]);
+  u = [esp_x0, esp_y0, esp_zb] + esp32u_ufl(esp_l, esp_w);
+  pts = [[fpc_x - 0.8, fpc_y0 + fpc_l + 2, fpc_z0 + 4], [fpc_x - 1.5, fpc_y0 + fpc_l + 4, esp_zb - 4],
+         [fpc_x - 1.5, esp_y0 + esp_w + 1, esp_zb - 4], [u.x + 3, esp_y0 + esp_w + 1, u.z + 2], u + [0, 0, 1.2]];
+  color("#ff8a80") for (i = [0:len(pts)-2]) hull() { translate(pts[i]) sphere(d=1.4, $fn=8); translate(pts[i+1]) sphere(d=1.4, $fn=8); }
+}
 module electronics() {
   translate([pi_x1, pi_y1, pi_bot]) rotate([0,0,180]) pi_dummy();
-  translate([esp_x0+esp_l, esp_y0+esp_w, tray_top+esp_standoff_h]) rotate([0,0,180]) esp_dummy();
+  radio_placed();
+  antenna_dummy();
   translate([ssd_x0, ssd_y0, floor_t]) ssd_dummy();
   lcd_dummy();
   power_dummies();
@@ -338,7 +407,7 @@ if (part == "assembly") {
   translate([0, 0, 75]) lid();
   translate([0, 0, 35]) { tray(); if (show_electronics) {
     translate([pi_x1, pi_y1, pi_bot+12]) rotate([0,0,180]) pi_dummy();
-    translate([esp_x0+esp_l, esp_y0+esp_w, tray_top+esp_standoff_h+12]) rotate([0,0,180]) esp_dummy(); } }
+    radio_placed(12); } }
   translate([0, -40*cos(tilt), 40*sin(tilt)]) { front_panel(); if (show_electronics) lcd_dummy(); }
   if (show_electronics) { translate([ssd_x0, ssd_y0, floor_t+8]) ssd_dummy(); power_dummies(); }
 } else if (part == "shell") shell();
@@ -350,3 +419,5 @@ else if (part == "port_hatch") rotate([0,-90,0]) translate([flap_t, 0, 0]) flap_
 else if (part == "sd_hatch")   rotate([0,-90,0]) translate([flap_t, 0, 0]) flap_local(sh_L, sh_H);
 
 echo(str("COMPACT v2 (", power_mode, "): ", W, " x ", OYn, " x ", wall_h+lid_t));
+echo(str("RADIO: board x ", esp_x0, "-", esp_x0+esp_l, ", y ", esp_y0, "-", esp_y0+esp_w,
+         "; antenna y ", fpc_y0, "-", fpc_y0+fpc_l, ", board end to antenna ", fpc_x-fpc_t-(esp_x0+esp_l), " mm, Pi front edge y ", pi_y1-pi_w));

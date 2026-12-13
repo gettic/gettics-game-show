@@ -51,7 +51,11 @@ struct HubIOT : HubIO {
   std::vector<std::string> lines;
   struct ArmSend { uint16_t round, copy; uint64_t at; };
   std::vector<ArmSend> armSends;
-  void radioSend(const uint8_t* d, size_t n) override;
+  uint64_t txDelay = 0;   // time a frame waits in the radio's queue before it goes on the air
+  uint32_t queued = 0;    // frames queued (send numbers handed out)
+  struct Done { uint32_t no; uint64_t at; };
+  std::vector<Done> dones;   // send-done reports still to come
+  bool radioSend(const uint8_t* d, size_t n) override;
   void setChannel(uint8_t ch) override;
   void serialWrite(const std::string& l) override { lines.push_back(l); }
   uint32_t random32() override;
@@ -101,6 +105,7 @@ struct World {
   std::mt19937 rng{12345};
   double drop = 0, dup = 0;
   uint32_t minDelay = 50, maxDelay = 300;
+  int hubRssiJitter = 0;   // > 0: the hub's RSSI readings vary from -50 down to -50 - jitter
   std::vector<Node> nodes;
   std::vector<std::unique_ptr<Hub>> hubs;
   std::vector<std::unique_ptr<Buz>> buz;
@@ -114,7 +119,7 @@ struct World {
   Hub& addHub(uint8_t last, uint8_t ch = 1);
   Buz& addBuzzer(const BuzzerStore& st = BuzzerStore());
   void restartHub(Hub& h, uint8_t ch = 1);   // new HubCore (new boot), same board
-  void send(size_t from, const uint8_t* dest, const uint8_t* d, size_t n);
+  void send(size_t from, const uint8_t* dest, const uint8_t* d, size_t n, uint64_t queueDelay = 0);
   void tickOnce();
   void run(uint64_t us);
   void press(Buz& b, uint8_t btn, uint64_t at, uint64_t len = 80000) { b.presses.push_back({btn, at, len}); }

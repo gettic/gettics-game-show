@@ -1,4 +1,4 @@
-# Pi setup by hand (until the SSD image is released)
+# Pi setup by hand (the simpler alternative to the SSD image)
 
 > **Not run on a real Pi yet.** These steps follow `code/hub/pi/build/setup.sh` (the script that builds the image)
 > without the SSD-only parts. They were checked against the hub software, not on hardware.
@@ -9,7 +9,7 @@ works the same way on it:
 - the first start makes the data folders in `/srv/gsb-data`;
 - updates install into `/srv/gsb-data/app`.
 
-The SSD is not used until you switch to the image.
+The SSD is not used until you switch to the image (`gameshow-ssd-<version>.img.xz`, from the release).
 
 **Switching off:** on the host page, go to **Hub** and tap **Switch off** (it asks twice). Wait about 20 s, until the
 screen is black and the green light has stopped blinking, then unplug. Pulling the power without this can damage the
@@ -155,9 +155,10 @@ After the restart:
 
 Connect a phone or laptop to that Wi-Fi and open **http://192.168.4.1** for the host page.
 
-## When the image is released
+## Switching to the SSD image later
 
 1. Save your quizzes first. Open the quiz editor with the **Open quiz editor** button on the host page. Use
    **Download .zip** on each quiz.
-2. Write the SSD image and the start card as described in the release (Raspberry Pi Imager, "Use custom").
+2. Write the SSD image (`gameshow-ssd-<version>.img.xz`) and the start card (`gameshow-startcard-<version>.img.xz`)
+   from the release (Raspberry Pi Imager, "Use custom").
 3. Bring the quizzes back with **Import a quiz .zip** in the quiz editor.

@@ -1,9 +1,9 @@
 {
   "name": "Neon arcade",
   "format": 1,
-  "about": "Night grid with neon outlines in cyan and magenta. Grid, horizon glow, stars and scanlines are baked into background.png (source: bake/background.html). Sounds are shared with primetime.",
+  "about": "Night grid with neon outlines in cyan and magenta. Grid, horizon glow, stars and scanlines are baked into background.jpg (source: bake/background.html). Sounds are shared with primetime.",
   "css": "theme.css",
-  "fonts": {"display": "Orbitron", "text": "Saira", "licenses": ["fonts/orbitron/OFL.txt", "fonts/saira/OFL.txt"]},
+  "fonts": {"display": "Orbitron", "text": "Saira", "licenses": ["../_fonts/orbitron/OFL.txt", "../_fonts/saira/OFL.txt"]},
   "colors": {"ink": "#f2f6ff", "muted": "#8a8fc0", "cyan": "#22e4ff", "magenta": "#ff2bd6"},
   "answers": {
     "A": {"color": "#d9822b", "shape": "star"},

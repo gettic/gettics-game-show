@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="640" viewBox="0 0 1080 640" font-family="Segoe UI, Arial, sans-serif" font-size="14">
-  <rect width="1080" height="640" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="660" viewBox="0 0 1080 660" font-family="Segoe UI, Arial, sans-serif" font-size="14">
+  <rect width="1080" height="660" fill="#ffffff"/>
   <text x="20" y="30" font-size="20" font-weight="bold">Buzzer wiring (handheld buzzer)</text>
   <text x="20" y="50" fill="#666">All plugs: Dupont female jumpers on the board's header pins and the switch legs, 2.8 mm spade plugs on the thumb button.</text>
 
@@ -79,4 +79,15 @@
   <rect x="412" y="575" width="16" height="16" fill="#e8d7b0" stroke="#333" transform="rotate(0)"/>
   <text x="436" y="589" font-size="11">100k</text>
   <line x1="420" y1="591" x2="420" y2="600" stroke="#111" stroke-width="3"/>
+
+  <!-- USB-C charging socket -->
+  <rect x="100" y="590" width="80" height="14" rx="3" fill="#999" stroke="#333"/>
+  <text x="140" y="601" text-anchor="middle" font-size="10" fill="#fff">micro-USB</text>
+  <rect x="112" y="612" width="56" height="12" fill="#333"/>
+  <polyline points="168,618 640,618" fill="none" stroke="#333" stroke-width="5"/>
+  <text x="190" y="636" font-size="11" fill="#444">90-degree micro-USB plug, cut cable: red 5V, black GND, green D+, white D-</text>
+  <rect x="640" y="606" width="60" height="26" fill="#2a2a8a" stroke="#333"/>
+  <rect x="700" y="611" width="14" height="16" rx="4" fill="#c8c8c8" stroke="#333"/>
+  <text x="722" y="616" font-size="12" font-weight="bold">USB-C board (5.1k on CC1/CC2)</text>
+  <text x="722" y="630" font-size="11" fill="#444">VBUS / GND / D+ / D-, in the bottom cap's back wall</text>
 </svg>

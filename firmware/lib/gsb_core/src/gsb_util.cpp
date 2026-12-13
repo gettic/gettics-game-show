@@ -7,6 +7,36 @@ namespace gsb {
 
 static const char* const BTN_NAMES[BTN_COUNT] = {"dome", "A", "B", "C", "D"};
 
+// ESP-NOW = 802.11 action frame (frame control 0xD0), 24-byte header (sender = address 2 at byte 10), then
+// category 127 (vendor specific), Espressif OUI 18:FE:34, 4 random bytes, and a vendor element
+// (id 0xDD, length, OUI 18:FE:34, type 4 = ESP-NOW, version, body).
+bool espNowSender(const uint8_t* f, size_t len, uint8_t src[6]) {
+  if (!f || len < 39) return false;
+  if (f[0] != 0xD0) return false;
+  if (f[24] != 0x7F || f[25] != 0x18 || f[26] != 0xFE || f[27] != 0x34) return false;
+  if (f[32] != 0xDD || f[34] != 0x18 || f[35] != 0xFE || f[36] != 0x34 || f[37] != 0x04) return false;
+  memcpy(src, f + 10, 6);
+  return true;
+}
+
+void RssiBySender::put(const uint8_t m[6], int8_t r) {
+  for (int i = 0; i < N; i++)
+    if (used[i] && memcmp(mac[i], m, 6) == 0) {
+      rssi[i] = r;
+      return;
+    }
+  memcpy(mac[next], m, 6);
+  rssi[next] = r;
+  used[next] = true;
+  next = (next + 1) % N;
+}
+
+int8_t RssiBySender::get(const uint8_t m[6]) const {
+  for (int i = 0; i < N; i++)
+    if (used[i] && memcmp(mac[i], m, 6) == 0) return rssi[i];
+  return 0;
+}
+
 const char* btnName(uint8_t b) { return b < BTN_COUNT ? BTN_NAMES[b] : nullptr; }
 
 int btnFromName(const std::string& s) {

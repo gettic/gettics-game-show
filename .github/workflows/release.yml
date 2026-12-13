@@ -77,9 +77,9 @@ jobs:
           path: ~/.platformio
           key: pio-${{ runner.os }}-${{ env.PLATFORMIO_VERSION }}-${{ hashFiles('firmware/platformio.ini') }}
       - run: pip install "platformio==$PLATFORMIO_VERSION"
-      - name: Build both boards
+      - name: Build all firmware boards
         working-directory: firmware
-        run: pio run -e buzzer -e hub_radio
+        run: pio run -e buzzer -e hub_radio -e hub_radio_ext
       - name: Release files
         run: |
           set -eu
@@ -94,6 +94,7 @@ jobs:
           cp firmware/.pio/build/buzzer/firmware.bin "out/buzzer-$V.bin"   # app only: update over Wi-Fi (PROTOCOL.md C2)
           merge buzzer    "out/buzzer-$V-factory.bin"                      # whole flash at 0x0: first flash of a new buzzer
           merge hub_radio "out/hub-radio-$V.bin"                           # whole flash at 0x0 (PROTOCOL.md C1)
+          merge hub_radio_ext "out/hub-radio-ext-$V.bin"                   # same, for the WROOM-32U external-antenna board (TX capped at 15 dBm); flashed by hand, not in the hub update
           PROTO=$(grep -oP 'PROTO = \K[0-9]+' firmware/lib/gsb_core/src/gsb_hub.h)
           SHA=$(sha256sum "out/hub-radio-$V.bin" | cut -d' ' -f1)
           printf '{"version":"%s","proto":%s,"sha256":"%s","chip":"esp32","file":"hub-radio-%s.bin"}\n' \
@@ -249,7 +250,7 @@ jobs:
         run: |
           set -eu
           cd a
-          F="buzzer-$V.bin buzzer-$V.bin.sig buzzer-$V-factory.bin hub-radio-$V.bin \
+          F="buzzer-$V.bin buzzer-$V.bin.sig buzzer-$V-factory.bin hub-radio-$V.bin hub-radio-ext-$V.bin \
              hub-$V.zip gsb-hub-$V.tar.gz gsb-hub-$V.tar.gz.sig cases-$V.zip \
              gameshow-ssd-$V.img.xz gameshow-startcard-$V.img.xz gameshow-$V.sha256"
           for f in $F; do [ -s "$f" ] || { echo "missing or empty: $f"; exit 1; }; done

@@ -1,0 +1,54 @@
+{
+ "format": 1,
+ "title": "Grand finale",
+ "description": "For solo players: a speed round, an elimination round, a lightning bonus and a final wager on a number. Replace the example questions with your own.",
+ "settings": {},
+ "rounds": [
+  {
+   "title": "Speed round",
+   "settings": {"round_kind": "speed"},
+   "questions": [
+    {"id": "q1", "type": "truefalse", "text": "The Sun is a star.", "correct": true},
+    {"id": "q2", "type": "choice", "text": "How many sides does a hexagon have?", "options": ["5", "6", "7", "8"], "correct": "B"},
+    {"id": "q3", "type": "buzz", "text": "What is the capital of Italy?", "answer": "Rome"},
+    {"id": "q4", "type": "truefalse", "text": "Penguins can fly.", "correct": false},
+    {"id": "q5", "type": "choice", "text": "Which is the largest animal that has ever lived?", "options": ["Blue whale", "African elephant", "T. rex", "Giraffe"], "correct": "A"},
+    {"id": "q6", "type": "buzz", "text": "What colour are emeralds?", "answer": "Green"},
+    {"id": "q7", "type": "truefalse", "text": "At sea level, water boils at 100 °C.", "correct": true},
+    {"id": "q8", "type": "choice", "text": "Which instrument has 88 keys?", "options": ["Guitar", "Violin", "Piano", "Drums"], "correct": "C"}
+   ]
+  },
+  {
+   "title": "Elimination",
+   "settings": {"round_kind": "elimination"},
+   "questions": [
+    {"id": "q9", "type": "choice", "text": "Which planet is known as the Red Planet?", "options": ["Venus", "Mars", "Jupiter", "Saturn"], "correct": "B"},
+    {"id": "q10", "type": "choice", "text": "What is the hardest natural material?", "options": ["Gold", "Iron", "Diamond", "Quartz"], "correct": "C"},
+    {"id": "q11", "type": "choice", "text": "Which ocean lies between Europe and North America?", "options": ["Atlantic", "Pacific", "Indian", "Arctic"], "correct": "A"},
+    {"id": "q12", "type": "choice", "text": "Who painted the Mona Lisa?", "options": ["Michelangelo", "Leonardo da Vinci", "Raphael", "Vincent van Gogh"], "correct": "B"},
+    {"id": "q13", "type": "choice", "text": "Which gas do plants take from the air to make their food?", "options": ["Oxygen", "Nitrogen", "Carbon dioxide", "Helium"], "correct": "C"},
+    {"id": "q14", "type": "choice", "text": "In which country are the pyramids of Giza?", "options": ["Mexico", "Peru", "Greece", "Egypt"], "correct": "D"}
+   ]
+  },
+  {
+   "title": "Lightning bonus",
+   "settings": {"round_kind": "lightning"},
+   "questions": [
+    {"id": "q15", "type": "truefalse", "text": "A spider has eight legs.", "correct": true},
+    {"id": "q16", "type": "truefalse", "text": "Lightning never strikes the same place twice.", "correct": false, "notes": "Tall buildings are hit many times a year"},
+    {"id": "q17", "type": "choice", "text": "What is 7 × 8?", "options": ["54", "56", "58", "64"], "correct": "B"},
+    {"id": "q18", "type": "truefalse", "text": "The Pacific is the largest ocean.", "correct": true},
+    {"id": "q19", "type": "choice", "text": "Which is the largest planet?", "options": ["Saturn", "Neptune", "Jupiter", "Uranus"], "correct": "C"}
+   ]
+  },
+  {
+   "title": "Final wager",
+   "settings": {"round_kind": "wager"},
+   "questions": [
+    {"id": "q20", "type": "number", "text": "In which year did the Titanic sink?", "answer": 1912,
+     "ranges": [{"from": null, "to": 1899}, {"from": 1900, "to": 1909}, {"from": 1910, "to": 1919}, {"from": 1920, "to": null}],
+     "category": "History", "notes": "April 1912, on its first voyage"}
+   ]
+  }
+ ]
+}

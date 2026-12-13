@@ -207,6 +207,13 @@ def main() -> int:
         time.sleep(0.2)
         shot("11_buzzers_and_batteries", size="390,1900")
         fake.restore(MACS[5])
+        # signal (range) test: the Test button on a buzzer row; the radio reports once a second (fast here)
+        fake.range_every_s, fake.range_rssi = 0.25, -72
+        tap('#bz .prow [data-cmd="range_test"]', lambda s: s.get("range_test") and s["range_test"]["running"],
+            "TEST starts a signal test")
+        wait(hub, lambda s: s["range_test"]["reports"] >= 6, timeout=6)
+        shot("11b_signal_test", size="390,2300")
+        c("range_test", {"buzzer": hub.snapshot("host")["range_test"]["buzzer"], "seconds": 0})
 
         c("next")
         wait(hub, lambda s: s["mode"] and s["mode"]["type"] == "truefalse")

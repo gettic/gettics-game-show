@@ -7,8 +7,8 @@
     "display": "Archivo Black",
     "text": "Inter",
     "licenses": [
-      "fonts/archivoblack/OFL.txt",
-      "fonts/inter/OFL.txt"
+      "../_fonts/archivoblack/OFL.txt",
+      "../_fonts/inter/OFL.txt"
     ]
   },
   "answers": {

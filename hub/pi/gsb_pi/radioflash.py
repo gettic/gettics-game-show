@@ -4,6 +4,8 @@ A release may bring firmware/manifest.json {"version", "proto", "sha256", "chip"
 image hub-radio-<version>.bin. After a software update: if the radio runs another version, the game's serial port
 is freed (the hub is stopped), the image is written at 0x0, the hub starts again and must see a hello with the new
 version. If writing fails, the previous release's image is written back (the ESP32's ROM loader can't be broken).
+The port is the one the running hub found the radio on (hello role hub_radio; CP2102 or CH340 chip). Only if the
+hub doesn't know it, a CP2102 port is used; a CH340 port is never picked by its chip alone (buzzers have CH340 too).
 """
 from __future__ import annotations
 
@@ -41,9 +43,25 @@ def sha256(path: str) -> str:
     return h.hexdigest()
 
 
-def find_port() -> str | None:
-    ports = sorted(glob.glob("/dev/serial/by-id/*CP210*") + glob.glob("/dev/serial/by-id/*Silicon_Labs*"))
+def find_port(root: str = "/") -> str | None:
+    """Fallback when the hub couldn't say which port is the radio: a CP2102 port only. Buzzers (CH340) and a
+    WROOM-32U hub radio can share the CH340 chip, so a CH340 port is flashed only after the hub saw it answer
+    as the radio (radio_port), never by its chip alone."""
+    by_id = os.path.join(root, "dev", "serial", "by-id")
+    ports = sorted(set(glob.glob(os.path.join(by_id, "*CP210*")) + glob.glob(os.path.join(by_id, "*Silicon_Labs*"))))
     return ports[0] if ports else None
+
+
+def radio_port(timeout: float = 2.0) -> str | None:
+    """The serial port the running hub found the radio on (it answered with hello role hub_radio)."""
+    try:
+        with urllib.request.urlopen(paths.hub_url() + "/api/state?role=host", timeout=timeout) as r:
+            s = json.load(r)
+        radio = s.get("radio") or {}
+        port = radio.get("port") if radio.get("connected") else None
+        return port if isinstance(port, str) and port.startswith("/dev/") else None
+    except (OSError, ValueError):
+        return None
 
 
 def esptool() -> str:
@@ -71,7 +89,7 @@ def flash(image: str, want_sha: str, port: str, runner: Runner) -> None:
 
 
 def after_update(release: str, runner: Runner, get_fw=radio_fw, port: str | None = None,
-                 wait_s: float = 60, sleep=time.sleep) -> dict:
+                 wait_s: float = 60, sleep=time.sleep, get_port=radio_port, fallback_port=find_port) -> dict:
     found = manifest(release)
     if not found:
         return {"result": "no_firmware"}
@@ -83,7 +101,7 @@ def after_update(release: str, runner: Runner, get_fw=radio_fw, port: str | None
         now = get_fw()
     if now == m["version"]:
         return {"result": "up_to_date", "version": now}
-    port = port or find_port()
+    port = port or get_port() or fallback_port()      # asked while the hub still runs (it is stopped below)
     if not port:
         return {"result": "no_radio"}
     set_status("flashing", f"Updating the hub radio to {m['version']}", version=m["version"])

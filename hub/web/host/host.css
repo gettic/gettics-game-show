@@ -7,6 +7,9 @@ body { padding-bottom: 104px; }
 .opt { display: flex; gap: 8px; align-items: center; font-size: 16px; padding: 6px 8px; border-radius: 8px; background: #1f1f1f; }
 .opt.right { background: #0f3d22; color: #fff; font-weight: 700; outline: 2px solid var(--ok-lt); }
 .opt .k { font-weight: 800; width: 18px; } .opt .n { margin-left: auto; font-weight: 800; }
+.opt.near { outline: 2px dashed #8a8a8a; } .opt .nearword { font-size: 13px; color: #cfcfcf; margin-left: 6px; }
+.rvstat { display: flex; justify-content: space-around; text-align: center; }
+.rvstat small { font-size: 22px; color: #bbb; font-weight: 700; }
 .qpic { margin-top: 8px; max-width: 100%; max-height: 140px; border-radius: 8px; }
 
 /* bottom bar */
@@ -25,6 +28,7 @@ body { padding-bottom: 104px; }
 .waiting { text-align: center; font-weight: 800; font-size: 24px; color: #fff; padding: 16px 0; }
 .waiting small { display: block; font-weight: 400; font-size: 15px; color: var(--muted); margin-top: 4px; }
 .queue { font-size: 15px; color: var(--muted); } .queue b { color: #fff; } .queue .late { color: var(--warn); }
+.steal { font-weight: 800; font-size: 18px; letter-spacing: 1px; text-transform: uppercase; color: var(--warn); }
 .big-num { font-weight: 800; font-size: 40px; color: #fff; font-variant-numeric: tabular-nums; }
 .stat { display: flex; justify-content: space-around; text-align: center; }
 details summary { list-style: none; cursor: pointer; } details summary::-webkit-details-marker { display: none; }
@@ -39,6 +43,27 @@ details summary h2::after { content: " \25BE"; font-size: 14px; }
 .pedit input { height: 56px; border-radius: 9px; border: 2px solid #fff; background: #000; padding: 0 12px; font-size: 22px; width: 100%; min-width: 0; }
 .pedit input:focus { border-color: var(--red); outline: none; }
 .pedit #edit-score { text-align: center; font-weight: 800; font-size: 24px; }
+/* teams: team badge on player rows, the "move to the next team" button, team score rows */
+.badge.team { background: #000; color: var(--tc); border: 1px solid var(--tc); }
+.sbtn.tbtn { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--tc); border-color: var(--tc); background: #000; }
+.tteam .sbtn { flex: none; min-width: 58px; padding: 0 8px; }
+.tteam .sc { min-width: 70px; text-align: center; }
+/* elimination: lives with -/+ on the player rows; lightning bonus: who plays */
+.lives { flex: none; min-width: 30px; text-align: center; font-weight: 800; font-size: 16px; color: #ff6b82; }
+.lives.out { color: #fff; background: #5a1520; border-radius: 6px; padding: 3px 5px; font-size: 12px; letter-spacing: 1px; }
+.prow .sbtn[data-cmd="adjust_lives"] { flex: none; min-width: 32px; padding: 0 5px; font-size: 16px; }
+.prow .sbtn.ok[data-cmd="adjust_lives"] { font-size: 13px; line-height: 1.1; }
+.prow .sbtn.big1[data-cmd="adjust_lives"] { font-size: 18px; }
+.big-num small { font-size: 20px; color: #bbb; }
+.prow.pickon { outline: 3px solid var(--ok-lt); }
+.prow[style] .sbtn[data-cmd="lightning_pick"] { flex: none; min-width: 90px; }
+/* signal (range) test card */
+.range { margin-top: 8px; }
+.rword { font-weight: 800; font-size: 26px; margin: 4px 0 8px; } .rword.ok { color: var(--ok-lt); } .rword.warn { color: var(--warn); } .rword.bad { color: #ff5a6a; }
+.rgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; text-align: center; }
+.rv { font-weight: 800; font-size: 30px; color: #fff; font-variant-numeric: tabular-nums; } .rv small { font-size: 14px; font-weight: 400; color: var(--muted); }
+.rhist { display: flex; align-items: flex-end; gap: 3px; height: 44px; margin: 10px 0 6px; }
+.rhist i { flex: 1; background: #444; border-radius: 2px 2px 0 0; } .rhist i.ok { background: var(--ok-lt); } .rhist i.warn { background: var(--warn); } .rhist i.bad { background: #ff5a6a; }
 /* AI quiz maker card (optional) */
 .keyrow { display: flex; align-items: center; gap: 10px; margin: 6px 0 12px; } .keyrow code { font-size: 19px; font-weight: 700; flex: 1; overflow-wrap: anywhere; }
 a.btn { text-decoration: none; }

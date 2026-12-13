@@ -1,8 +1,8 @@
 /* Theme "Modern studio". Only looks; layout comes from /show/show.css (a few positions nudged here).
    Graphite LED wall, glass panels with 1px lines and corner ticks, one warm accent. Pi 3: no blur/backdrop-filter;
-   the LED wall, light lines and haze are baked into background.png (source: bake/background.html). */
-@font-face { font-family: "Saira"; src: url(fonts/saira/Saira-VF.ttf); font-weight: 100 900; font-stretch: 50% 125%; }
-@font-face { font-family: "Inter"; src: url(fonts/inter/Inter-VF.ttf); font-weight: 100 900; }
+   the LED wall, light lines and haze are baked into background.jpg (source: bake/background.html). */
+@font-face { font-family: "Saira"; src: url(../_fonts/saira/Saira-VF.ttf); font-weight: 100 900; font-stretch: 50% 125%; }
+@font-face { font-family: "Inter"; src: url(../_fonts/inter/Inter-VF.ttf); font-weight: 100 900; }
 
 .stage {
   --font-display: "Saira", "DejaVu Sans", sans-serif;
@@ -12,7 +12,7 @@
   --gold-lt: #e8cf98; --accent: #e8cf98;
   --ok: #4fd18b; --bad: #e5535b; --warn: #ffb020;
   --A: #d9822b; --B: #1f9fbf; --C: #b8326f; --D: #3a9a57;
-  background: #05070b url(background.png) 0 0 / 1920px 1080px no-repeat;
+  background: #05070b url(background.jpg) 0 0 / 1920px 1080px no-repeat;
   color: var(--ink); font-family: var(--font-text);
   font-stretch: 100%;
 }

@@ -62,7 +62,7 @@ def main() -> int:
         print("no headless browser found")
         return 1
     os.makedirs(a.out, exist_ok=True)
-    font_dir = os.path.join(HUB, "web", "themes", "primetime", "fonts", "barlow")
+    font_dir = os.path.join(HUB, "web", "themes", "_fonts", "barlow")
     work = tempfile.mkdtemp(prefix="gsb_pi_previews_")
     try:
         shooter = Shooter(browser, 0, a.out, os.path.join(work, "profile"))

@@ -60,6 +60,35 @@ signal and the other side can pass GND on to the next switch:
 > **TODO (count your GND pins):** you need 3 GND pins: button chain, LED string, divider. If your board has only 2,
 > solder the divider's GND leg into the LED string's GND joint.
 
+### Step 4: USB-C charging socket (4 easy solder joints, nothing on the ESP32 board)
+
+The buzzer charges (and can be flashed) through a USB-C socket in the bottom cap. A short cable from the USB-C board
+plugs into the board's **own micro-USB socket**, so the board charges exactly as it would from a normal micro-USB
+cable. You need the USB-C board (with 5.1k resistors, see the parts list) and a 90-degree micro-USB **data** cable.
+
+1. Cut the cable **8 cm from the right-angle micro-USB plug**. Keep the plug end. Strip the outer jacket 2 cm and each
+   of the 4 thin wires 3 mm.
+2. **Check the colours before soldering.** Usually red = 5 V, black = GND, green = D+, white = D-, but cheap cables
+   sometimes differ. Easy check with a multimeter: strip the 4 wires of the **cut-off USB-A half** too, bend them
+   apart so no bare ends touch, plug that USB-A plug into a phone charger and measure **DC volts** between red (red
+   probe) and black (black probe). About **+5 V** = the colours are right (both halves are the same cable). Unplug
+   the charger again. **Swapped 5 V and GND can destroy the board.** Swapped D+ and D- does no harm (only flashing
+   over USB-C won't work).
+3. Don't solder the loose header pins onto the USB-C board. Push each wire through its hole from the top and solder it
+   underneath:
+
+| Cable wire (usual colour) | USB-C board hole |
+|---|---|
+| red | VBUS (or V, 5V) |
+| black | GND |
+| green | D+ |
+| white | D- |
+
+4. Cut the wire ends short under the board.
+
+Keep the cable inside the bottom cap and low down (it stays near the bottom of the board, away from the antenna at the
+top). No second power source: the micro-USB socket is used by this plug, so it is the only way power gets in.
+
 ## Hub
 
 ![Hub wiring](img/wiring_hub.png)
@@ -82,7 +111,10 @@ Pin 1 is the square pad at the SD-card end of the header; odd pins are on the in
 ### USB
 
 - The **inner** USB pair of the Pi (the stack of 2 USB sockets **farthest from the LAN socket**): the SSD's
-  USB-SATA cable and the hub radio (ESP32 NodeMCU), each through a 90-degree adapter so the plugs point along the Pi.
+  USB-SATA cable and the hub radio (ESP32-WROOM-32U board), each through a 90-degree adapter so the plugs point along
+  the Pi.
+- **Antenna:** the radio's sticker antenna (inside the right wall) plugs onto the small gold u.FL socket on the radio's
+  module. Plug it in before power, once only, and keep its cable off the antenna.
 - The outer USB pair (next to the LAN socket) and the LAN socket stay free behind the side hatch (LAN = backup way in
   and online updates).
 

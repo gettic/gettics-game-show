@@ -30,4 +30,10 @@ with 18650 Battery Holder"; the variant is **assumed, not yet confirmed on the r
   - I/O: 4, 13, 14, 17, 18, 19, 21, 22. (17 only exists on WROOM, not WROVER; 14 outputs a short signal at boot, so
     it's fine as an input.)
   - Input/ADC only: 35, 36, 39.
-- **Hub radio** (BerryBase ESP32 NodeMCU, CP2102): no extra wiring, USB only. See `PROTOCOL.md` part C1.
+- **Hub radio** (BerryBase ESP32 NodeMCU, CP2102 or CH340 USB chip): no extra wiring, USB only. See `PROTOCOL.md` part C1.
+  - **With an external antenna** (WROOM-32U board, antenna on the u.FL socket; chosen: Elecrow FPC sticker antenna,
+    listed 4 dBi, inside the hub box): no pin changes. Build `pio run -e hub_radio_ext`, which caps the TX power
+    (`GSB_HUB_TX_QDBM=64`, 16 dBm asked, the ESP32 gives 15 dBm) so power + antenna gain stays within 20 dBm EIRP.
+    For another antenna: cap = (20 - gain in dBi) x 4. Boards with the antenna on the PCB use `hub_radio`
+    (no cap). The buzzer firmware is the same either way.
+  - Many WROOM-32U boards use a **CH340** USB chip (`1A86:7523`) instead of the CP2102; both chips work, the radio is found by its hello role (`PROTOCOL.md` A2).

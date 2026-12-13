@@ -7,9 +7,9 @@ Wireless game show buzzers for a LAN party stage: 10 battery-powered handheld bu
 button and four A-D keys, a hub built on a Raspberry Pi 3 that runs the show on the big screen, a host page for
 your phone, and a quiz editor.
 
-It's open source, so you can build your own.
+It's open source, so you can build your own. Guides and tips are also in the [project wiki](https://github.com/gettic/gettics-game-show/wiki). What's done and what's planned next is in the [roadmap](ROADMAP.md).
 
-> **Status: v0.2.0.** The software, firmware and case designs are written and tested on a PC, but **nothing has run
+> **Status: v0.3.0.** The software, firmware and case designs are written and tested on a PC, but **nothing has run
 > on real hardware yet**: no Pi, no ESP32 board, no printed case, and nobody has built one from the guides yet.
 > Expect things to need fixing when they meet the real parts.
 
@@ -48,10 +48,12 @@ Each release on GitHub has these files. `<v>` is the version, for example `0.2.0
 | `gameshow-startcard-<v>.img.xz` | Onto the hub's micro SD card |
 | `buzzer-<v>-factory.bin` | A new buzzer board, flashed at address 0x0 |
 | `hub-radio-<v>.bin` | The hub radio board, flashed at address 0x0 |
+| `hub-radio-ext-<v>.bin` | The hub radio on the external-antenna board (ESP32-WROOM-32U), flashed at address 0x0. Not part of the hub's online update |
 | `gsb-hub-<v>.tar.gz` + `.sig` | A hub update (USB stick or the update button) |
 | `buzzer-<v>.bin` + `.sig` | A buzzer update over Wi-Fi (see [Updates](#updates)) |
 | `cases-<v>.zip` | The STL files to print |
 | `hub-<v>.zip` | The hub software, to try it on a PC |
+| `gameshow-<v>.sha256` | Checksums of the two images |
 | `SHA256SUMS.txt` | Checksums of all the files |
 
 - Write both images with Raspberry Pi Imager ("Use custom"). Take both from the same release: they belong together.
@@ -79,6 +81,39 @@ answer times, when the scoreboard shows, and more. You change them in the quiz e
 | Multiple choice | Everyone picks A, B, C or D |
 | True / false | Two of the A-D keys (A = true, B = false by default) |
 | Picture / sound | Any of the above, with a picture or a short sound clip |
+| Closest number | A-D are number ranges ("1960 - 1964"). The right range scores in full, a range next to it a part (50 % by default). The screen shows the number and lights the right range |
+| Picture reveal | A buzz-in question with a picture that starts as big blurry pixels (or covered tiles) and gets sharper step by step. The earlier the buzz, the more points (1000 down to 200 by default) |
+
+Closest number and picture reveal can be made in the quiz editor, the spreadsheet import and the AI quiz maker.
+
+### Kinds of round
+
+Each round has a **Kind of round** (open a round in the quiz editor):
+
+| Kind | How it plays |
+|---|---|
+| Normal round | The usual rules |
+| Speed round | One clock for the whole round (90 s by default); short questions (8 s) with fixed points (300); the next question comes by itself |
+| Final wager | Before each A-D question everyone secretly bets part of their score with A-D; right = plus the bet, wrong = minus the bet |
+| Elimination (last one standing) | Everyone has lives (3 by default); a wrong answer costs one; the last one standing wins bonus points (500) |
+| Lightning bonus | One player (the leader, or one the host picks) plays alone: each right answer doubles the pot (starts at 200); a wrong answer ends it |
+
+The spreadsheet import and the AI quiz maker know every kind (a `round kind` column: normal, speed, elimination,
+lightning, wager).
+
+A round can also have its own rules: open it and use **Rules for this round** to change points, countdowns or what
+happens after a wrong answer for that round only. The look, sounds, volume and how players join stay the same for the
+whole quiz.
+
+### Steal and teams
+
+- **Steal:** set **After a wrong answer** to **The next in line may steal**. The next player in line answers at once
+  for part of the points (50 % by default). You can also set how many players may try, the countdown and minus
+  points for a wrong steal. If nobody is in line, the buzzers open and the first to buzz may steal.
+- **Teams:** in the quiz's **Teams** settings, pick 2 to 4 teams (0 = everyone plays alone, the default). You put
+  players in teams, or they press A-D in the lobby. A-D questions score the members' points added up (default),
+  their average or the best member's. After a wrong buzz-in answer the whole team sits out (a setting), and a steal always goes
+  to another team. Each buzzer's glow band shows its team colour.
 
 ### Fair buzz-in
 
@@ -92,11 +127,11 @@ answer times, when the scoreboard shows, and more. You change them in the quiz e
 The show page is at `http://<hub>/show/` and runs fullscreen on the hub's HDMI output. All sounds are made by the
 project itself.
 
-There are eight looks. You pick one per quiz in the quiz editor (Settings, Show, Look):
+There are ten looks. You pick one per quiz in the quiz editor (Settings, Show, Look):
 
 | Look | Style |
 |---|---|
-| Big prime-time show (default) | The classic big TV quiz show |
+| Big prime-time show | The classic big TV quiz show |
 | Modern studio | Graphite LED wall and glass panels |
 | Neon arcade | Night grid with neon outlines |
 | Christmas evening | Evergreen, gold and cranberry |
@@ -104,8 +139,11 @@ There are eight looks. You pick one per quiz in the quiz editor (Settings, Show,
 | Northern lights | Night sky with an aurora and frosted cards |
 | Blueprint | Cyanotype blue grid and technical lettering |
 | Art Deco gala | Black and gold, sunbursts and stepped frames |
+| Pixel arcade (default) | 8-bit night sky, hard pixel edges and chunky bitmap lettering |
+| Chalkboard | A green school slate in a wooden frame, written in chalk |
 
-The A-D answer colours and shapes are the same in every look.
+New quizzes, and quizzes that don't pick a look, use Pixel arcade. The A-D answer colours and shapes are the same in
+every look.
 
 You can drive it with a keyboard or a presenter remote:
 
@@ -134,6 +172,9 @@ password from the hub's small screen.
 - Tap a player to change their points or name.
 - A buzzers list with battery and signal, and a "blink" button to find a buzzer. Open or close pairing for new
   buzzers here too.
+- A **Test** button per buzzer starts a signal (range) test: the live signal in dBm (average and lowest each second,
+  with newer hub radio firmware), what the buzzer hears, the percentage lost and a summary for the whole test. It can't
+  run during a question.
 - Clear banners if the radio or the connection to the hub drops.
 - The **Hub** section shows the version and has the update button (see [Updates](#updates)).
 - On the hub itself, the Hub section also has **Switch off** and **Restart**. Each needs a second tap.
@@ -154,9 +195,18 @@ quiz as a .zip and import it on the hub.
 - Add pictures (big photos are shrunk for the Pi) and short sound clips.
 - A settings page with every game rule.
 - A live 16:9 preview that is the real show screen.
-- Templates: "Mixed quiz night", "Kids' party quiz", "True or false quickfire".
+- Templates: "Mixed quiz night", "Kids' party quiz", "True / false quickfire", "Team quiz night" (2 teams with
+  steals; buzz-in with a picture reveal, closest number and a final wager) and "Grand finale" (solo: speed,
+  elimination, lightning bonus and a final wager on a number). A template can bring its own picture.
 - Spreadsheet import: CSV with `,` or `;`. Problems are listed per row. Download the template as .xlsx or .csv
-  from the editor.
+  from the editor. Columns (any order): `round`, `round kind`, `type`, `question`, `answer`, `A`-`D`, `correct`,
+  `points`, `time`, `picture`, `sound`, `category`, `notes`.
+  - `type` can be `buzz`, `choice`, `truefalse`, `number` (closest number) or `picture reveal`.
+  - Closest number: write the number in `answer` (at most 4 decimals). Fill A-D with ranges like `10-20`, `40 or less`, `200 or more`,
+    or leave A-D empty to make them.
+  - Picture reveal: write the picture's file name in `picture`, then add the file in the editor.
+  - `round kind` (normal, speed, elimination, lightning, wager): the first one filled in for a round sets the kind
+    of the whole round. `category` is the final wager's category.
 - Download and import quizzes as .zip.
 - Pick the show's look per quiz (see [The big screen](#the-big-screen)).
 - Deleted quizzes are moved to the `trash` folder in the hub's data folder, not lost.
@@ -174,6 +224,10 @@ Everything works without AI. If you want help writing a quiz, "Make it with AI" 
   - The key is kept only on the hub, never in downloaded quizzes, and shown only as a short hint. You can remove it.
   - Use is billed to that Anthropic account.
   - It needs internet, through a LAN cable in the hub.
+
+Both ways can make closest number questions (the "Closest number" chip). Optional buttons add special rounds after
+the normal ones: Speed (+10 questions), Elimination (+8), Lightning (+5) and Final wager (+1). They count towards the
+limit of 40 questions.
 
 The AI only writes text. Ideas for pictures and sounds go into the host notes.
 
@@ -240,6 +294,8 @@ To keep it all offline: don't press the update button, don't save an AI key, or 
 | [Build the hub](docs/build-hub.md) | Put the hub together, with pictures |
 | [Pi setup by hand](docs/pi-setup-manual.md) | Only until you have the ready-made images (draft, not checked) |
 
+Don't print the cases in carbon-fibre, metal-filled or glitter filament: it blocks the radio.
+
 The cases are designs, **not printed yet**. Sizes marked `GUESS` in the files still need measuring against the
 real parts. Each part prints flat without supports. Pick a part with the `part` setting in OpenSCAD, for example:
 
@@ -249,14 +305,15 @@ openscad -o shell.stl -D 'part="shell"' hub_case_compact.scad
 
 ### The buzzer
 
-`hardware/buzzer/buzzer_case.scad`: a handheld oval grip, about 48 x 59 mm and 174 mm tall, held like a classic
+`hardware/buzzer/buzzer_case.scad`: a handheld oval grip, about 48 x 59 mm and 184 mm tall, held like a classic
 quiz buzzer or a TV remote.
 
 - A lit 30 mm thumb button on top, with a glowing band under it.
 - Four lit 20 mm A-D keys down the front, in their answer colours: A orange, B cyan, C pink, D green.
 - Inside: an ESP32 board with an 18650 battery holder.
 - A battery hatch on the back, like a TV remote (one screw), so the battery comes out without opening the case.
-- Micro-USB and the power switch at the bottom end. It stands on a flat base.
+- A USB-C socket in the back of the bottom cap and the power switch at the bottom end. It charges (and can be flashed)
+  while standing, with any USB-C or USB-A charger. Set `usbc = false` for the old micro-USB version.
 - The two grip halves close with 4 M3 screws, and 2 short pieces of filament line them up as pins.
 - Parts: 2 grip halves, battery hatch, top cap, glow band, bottom cap, key sled, 4 key caps.
 
@@ -269,6 +326,7 @@ change. Pins are in [PINS.md](firmware/PINS.md).
 `hardware/hub/hub_case_compact.scad`: a compact box for a Raspberry Pi 3 Model B, a 2.5" SSD (under the Pi),
 the ESP32 hub radio and a 2" screen on an angled front.
 
+- The hub radio is an ESP32-WROOM-32U board with a flexible sticker antenna on the inside of the right wall.
 - Uses the Pi's own ports, with snap-shut hatches over the USB/LAN ports and the SD cards.
 - Power: a USB-C socket with a rocker switch (default), or the Pi's own micro-USB (`power_mode`).
 - Parts: shell, tray, lid, front panel, adapter bar, port hatch, SD hatch.
@@ -285,7 +343,11 @@ pio run -e buzzer
 pio run -e hub_radio
 ```
 
-The hub radio is an ESP32 plugged into the Pi by USB. The radio and serial protocol is in
+For the hub radio on the external-antenna board (ESP32-WROOM-32U with a u.FL antenna), build it with
+`pio run -e hub_radio_ext` instead. It is the same firmware, but the transmit power is capped at 15 dBm so
+power plus antenna gain stays within the 20 dBm EU limit.
+
+The hub radio is an ESP32 plugged into the Pi by USB. Its USB chip can be a CP2102 or a CH340; the Pi tries every USB serial port and uses the one that answers as the hub radio, so a buzzer plugged in to charge is never taken for it. The radio and serial protocol is in
 [PROTOCOL.md](firmware/PROTOCOL.md).
 
 ## For developers
@@ -330,7 +392,11 @@ The host password is made on the first start and kept in `<data>/config/host.jso
   settings page from that list.
 - The show sounds are made by `hub/tools/make_sounds.py`.
 - The host page and quiz editor have their own fixed black-and-red look for easy reading; the big screen uses the
-  show theme. Each theme has its own folder in `hub/web/themes/` (`primetime`, `studio`, `arcade`, `christmas`, `brutalist`, `aurora`, `blueprint`, `deco`).
+  show theme. Each theme has its own folder in `hub/web/themes/` (`primetime`, `studio`, `arcade`, `christmas`,
+  `brutalist`, `aurora`, `blueprint`, `deco`, `pixel`, `chalkboard`). `pixel` is the default; `primetime` also holds
+  the sounds the other looks share.
+- Theme fonts are shared in `hub/web/themes/_fonts/<family>/`, each with its `OFL.txt`. A theme's `theme.css` loads
+  them with `url(../_fonts/<family>/<file>)`. Put new fonts there the same way.
 - Release builds: [release.yml](.github/workflows/release.yml) runs the tests, builds and signs everything and makes
   a draft release when a `v*.*.*` tag is pushed. The signing key is kept only as a GitHub secret.
 
@@ -339,8 +405,8 @@ The host password is made on the first start and kept in `<data>/config/host.jso
 - **Software** (`firmware/` and `hub/`): MIT, see [LICENSE-MIT](LICENSE-MIT).
 - **Hardware designs, build guides (`docs/`) and pictures**: CC BY-NC-SA 4.0 (non-commercial), see
   [LICENSE-CC-BY-NC-SA-4.0](LICENSE-CC-BY-NC-SA-4.0).
-- **Fonts** (Oswald, Barlow, Saira, Inter, Orbitron, Playfair Display, Archivo Black, IBM Plex Mono and Limelight, in each
-  theme's `fonts/` folder): SIL Open Font License 1.1, with the license text next to each font.
+- **Fonts** (Oswald, Barlow, Saira, Inter, Orbitron, Playfair Display, Archivo Black, IBM Plex Mono, Limelight, Silkscreen, VT323, Cabin Sketch and Patrick Hand, in
+  `hub/web/themes/_fonts/`): SIL Open Font License 1.1, with the license text next to each font.
 - **Raspberry Pi OS** software in the hub images: its own licences (see [The hub](#the-hub)).
 
 The full split is in [LICENSE](LICENSE).

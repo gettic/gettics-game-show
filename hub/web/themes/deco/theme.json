@@ -7,9 +7,9 @@
     "display": "Oswald",
     "text": "Playfair Display",
     "licenses": [
-      "fonts/limelight/OFL.txt",
-      "fonts/oswald/OFL.txt",
-      "fonts/playfair/OFL.txt"
+      "../_fonts/limelight/OFL.txt",
+      "../_fonts/oswald/OFL.txt",
+      "../_fonts/playfair/OFL.txt"
     ]
   },
   "answers": {

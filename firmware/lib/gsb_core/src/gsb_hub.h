@@ -16,7 +16,8 @@ namespace gsb {
 class HubIO {
  public:
   virtual ~HubIO() {}
-  virtual void radioSend(const uint8_t* data, size_t len) = 0;   // ESP-NOW broadcast
+  // ESP-NOW broadcast. Returns true when the frame was queued, i.e. a "send done" (HubCore::onSendDone) follows.
+  virtual bool radioSend(const uint8_t* data, size_t len) = 0;
   virtual void setChannel(uint8_t ch) = 0;
   virtual void serialWrite(const std::string& line) = 0;          // one line, already ends in '\n'
   virtual uint32_t random32() = 0;
@@ -36,6 +37,10 @@ class HubCore {
   void onSerialLine(const std::string& line, uint64_t now);   // one line without '\n'
   void onRadio(const uint8_t mac[6], const uint8_t* d, size_t n, int rssi, uint64_t now);
   void tick(uint64_t now);
+  // The radio finished sending queued frame number sendNo (1, 2, 3... counting the radioSend calls that returned
+  // true; send-done reports come in send order). ARM copies take this as their send time (time zero), so a
+  // frame that waited in the radio's queue doesn't shift the press times (PROTOCOL.md A5).
+  void onSendDone(uint32_t sendNo, uint64_t t);
 
   uint8_t channel() const { return ch_; }
   uint32_t bootId() const { return boot_; }
@@ -97,6 +102,14 @@ class HubCore {
     uint16_t counter = 0;
     uint32_t sent = 0, got = 0;
     int rssi = 0, rssiB = 0;
+    int rssiMin = 0;        // this second's pongs (rssi_min / rssi_avg)
+    long long rssiSum = 0;
+    uint32_t rssiN = 0;
+  };
+  struct ArmStamp {
+    uint32_t no;            // send number (see onSendDone)
+    uint16_t round, copy;
+    uint64_t call;          // time of the radioSend call
   };
 
   // serial side
@@ -114,6 +127,7 @@ class HubCore {
   bool seenFrame(Buz& b, const Header& h);
   void sendAck(const uint8_t mac[6], uint16_t ref, uint64_t now);
   void sendBeacon(uint64_t now);
+  bool send(const uint8_t* d, size_t n);   // io_.radioSend + counts queued frames
   void startHeader(Writer& w, uint8_t type, uint16_t round, uint16_t seq);
   Out* addOut(uint8_t type, const Writer& w, uint16_t seq, long long cmdId, const Targets& t, uint64_t now);
   void sendOut(Out& o, uint64_t now);
@@ -138,6 +152,8 @@ class HubCore {
   std::vector<Out> out_;
   RoundTimes rt_[2];
   Range range_;
+  uint32_t sendNo_ = 0;
+  std::deque<ArmStamp> armStamps_;
   bool pairOpen_ = false;
   uint64_t pairUntil_ = 0;
   uint64_t nextBeacon_ = 0, nextHb_ = 0, nextLostCheck_ = 0;

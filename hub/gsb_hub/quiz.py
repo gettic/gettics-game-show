@@ -2,15 +2,22 @@
 
 quiz.json:
 { "format": 1, "title": "...", "settings": {only values that differ from the defaults},
-  "rounds": [ { "title": "...", "questions": [ question, ... ] } ] }
+  "rounds": [ { "title": "...", "settings": {optional: this round's own rules over the quiz settings},
+                "questions": [ question, ... ] } ] }
 
 question:
-  common: id, type ("buzz" | "choice" | "truefalse"), text, picture, sound, notes (host only),
-          points (null = quiz setting), time (seconds, null = quiz setting)
+  common: id, type ("buzz" | "choice" | "truefalse" | "number" | "picture_reveal"), text, picture, sound,
+          notes (host only), points (null = quiz setting), time (seconds, null = quiz setting)
   buzz:      answer (text shown to the host, and on screen after the reveal)
   choice:    options [2-4 texts, A..D], correct ("A".."D")
   truefalse: correct (true/false)
+  number:    answer (a number), ranges [2-4 {"from", "to"}, A..D, low to high; see numranges.py]
+             (ranges may be left out when the setting number_auto_ranges is on: the hub makes them)
+  picture_reveal: picture (required, starts blurry and gets sharper), answer (text, as buzz)
+  category (optional text): in a final wager round, shown while the players bet (empty = the round's name)
 A picture / sound round is any question with picture and/or sound; its type decides how it is answered.
+The kind of round is a round rule: "settings": {"round_kind": "speed" | "wager" | "elimination" | "lightning", ...}
+(see settings.py).
 Unknown fields are kept so newer files survive an older hub.
 """
 from __future__ import annotations
@@ -20,10 +27,14 @@ import os
 import re
 import tempfile
 
+from . import numranges
 from . import settings as settings_mod
 
 FORMAT = 1
-TYPES = ("buzz", "choice", "truefalse")
+TYPES = ("buzz", "choice", "truefalse", "number", "picture_reveal")
+WAGER_TYPES = ("choice", "truefalse", "number")       # the A-D types that take a bet in a final wager round
+LIGHTNING_TYPES = ("buzz", "choice", "truefalse", "number")   # the types one player can play in a lightning bonus
+# (WAGER_TYPES and LIGHTNING_TYPES are also what the modes go by: modes/__init__.py)
 LETTERS = ("A", "B", "C", "D")
 _ID_OK = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
@@ -58,6 +69,8 @@ def normalize(data: dict) -> tuple[dict, list[str], list[str]]:
         errors.append("The quiz settings are damaged; make the quiz again in the editor.")
         given = {}
     quiz["settings"] = given
+    base, w = settings_mod.resolve(given)
+    warnings.extend(w)
     rounds = data.get("rounds")
     if not isinstance(rounds, list) or not rounds:
         errors.append("The quiz needs at least one round.")
@@ -71,6 +84,14 @@ def normalize(data: dict) -> tuple[dict, list[str], list[str]]:
             continue
         r = dict(rnd)
         r["title"] = str(rnd.get("title") or f"Round {ri + 1}")
+        rules = base
+        if "settings" in rnd:
+            rules, keep, w = settings_mod.resolve_round(base, rnd.get("settings"))
+            warnings.extend(f"{where_r}: {x}" for x in w)
+            if keep:
+                r["settings"] = keep
+            else:
+                r.pop("settings", None)
         qs = rnd.get("questions")
         if not isinstance(qs, list) or not qs:
             errors.append(f"{where_r}: needs at least one question")
@@ -104,6 +125,12 @@ def normalize(data: dict) -> tuple[dict, list[str], list[str]]:
                     errors.append(f"{where}: {'points' if num == 'points' else 'answer time'} must be a whole number of 0 or more (or empty)")
                 q.setdefault(num, None)
             q.setdefault("notes", "")
+            if "category" in q and not isinstance(q["category"], str):
+                q["category"] = ""
+            if rules["round_kind"] == "wager" and t in TYPES and t not in WAGER_TYPES:
+                warnings.append(f"{where}: in a final wager round only A-D questions take bets; this one plays as usual")
+            if rules["round_kind"] == "lightning" and t in TYPES and t not in LIGHTNING_TYPES:
+                warnings.append(f"{where}: a picture reveal can't be a lightning bonus question; it plays as usual for everyone")
             if t == "buzz":
                 q.setdefault("answer", "")
             elif t == "choice":
@@ -118,12 +145,30 @@ def normalize(data: dict) -> tuple[dict, list[str], list[str]]:
             elif t == "truefalse":
                 if not isinstance(q.get("correct"), bool):
                     errors.append(f"{where}: pick the right answer (true or false)")
+            elif t == "number":
+                ans, rngs = q.get("answer"), q.get("ranges")
+                if not numranges.is_num(ans):
+                    errors.append(f"{where}: type the right number")
+                elif numranges.too_precise(ans):
+                    errors.append(f"{where}: {numranges.too_precise_msg(ans)}")
+                if not rngs and rules["number_auto_ranges"]:
+                    pass                    # the hub makes the ranges when the question starts
+                elif not rngs:
+                    errors.append(f"{where}: fill in the A-D ranges (or press \"Make ranges\")")
+                else:
+                    bad = numranges.problem(rngs)
+                    if bad:
+                        errors.append(f"{where}: {bad}")
+                    elif numranges.is_num(ans) and numranges.index_of(rngs, ans) is None:
+                        errors.append(f"{where}: the right number {numranges.fmt(ans)} is in none of the ranges")
+            elif t == "picture_reveal":
+                q.setdefault("answer", "")
+                if not q.get("picture"):
+                    errors.append(f"{where}: add the picture to reveal")
             out_qs.append(q)
         r["questions"] = out_qs
         out_rounds.append(r)
     quiz["rounds"] = out_rounds
-    _, w = settings_mod.resolve(given)
-    warnings.extend(w)
     return quiz, errors, warnings
 
 

@@ -56,10 +56,7 @@ const GSB = (() => {
 
   /* Every control sends the same commands to the server. */
   function cmd(name, args) {
-    return fetch("/api/cmd", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ cmd: name, args: args || {} }),
-    }).then(r => r.json().then(j => (r.ok ? j : Promise.reject(j.error || ("The hub didn't answer (error " + r.status + "). Try again.")))));
+    return postJSON("/api/cmd", { cmd: name, args: args || {} });
   }
 
   /* Default keyboard / presenter-remote map. Remotes send PageDown/PageUp, B or "." (blank) and F5/Esc. */

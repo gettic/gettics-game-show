@@ -17,6 +17,7 @@ constexpr uint64_t DELIVERY_AFTER = 1 * SEC;
 constexpr uint64_t GIVE_UP = 30 * SEC;
 constexpr uint64_t BEACON_EVERY = 500 * MS;
 constexpr uint64_t CHANNEL_SWITCH_AFTER = 300 * MS;
+constexpr uint64_t ARM_DONE_MAX = 50 * MS;    // an ARM copy's send-done later than this is not trusted
 constexpr size_t REVEAL_PER_FRAME = 60;
 constexpr size_t FW_CHUNK = 180;
 constexpr size_t LIST_BUDGET = 180;   // characters per bid list in one event line (512-byte line limit)
@@ -332,7 +333,7 @@ void HubCore::handleCommand(const JVal& c, long long id, uint64_t now) {
       w2.u8((uint8_t)modeFromName(mode));
       w2.u8((uint8_t)feedbackFromName(fb));
       w2.ledsets(leds, nl);
-      io_.radioSend(w2.buf, w2.n);
+      send(w2.buf, w2.n);
       emptyDelivery();
       return;
     }
@@ -602,23 +603,53 @@ bool HubCore::pending(const Out& o) const {
   return false;
 }
 
+bool HubCore::send(const uint8_t* d, size_t n) {
+  if (!io_.radioSend(d, n)) return false;
+  sendNo_++;
+  return true;
+}
+
+void HubCore::onSendDone(uint32_t sendNo, uint64_t t) {
+  while (!armStamps_.empty() && (int32_t)(armStamps_.front().no - sendNo) < 0) armStamps_.pop_front();
+  if (armStamps_.empty() || armStamps_.front().no != sendNo) return;
+  ArmStamp s = armStamps_.front();
+  armStamps_.pop_front();
+  // sanity: a "done" before the call or long after it means the counting slipped; keep the call time then
+  if (t < s.call || t - s.call > ARM_DONE_MAX) return;
+  for (auto& rt : rt_)
+    if (rt.round == s.round && s.copy < rt.sent.size()) rt.sent[s.copy] = t;
+}
+
 void HubCore::sendOut(Out& o, uint64_t now) {
+  int stampCopy = -1;
+  uint16_t stampRound = 0;
   if (o.type == FT_ARM && o.copyOff) {
     uint16_t copy = (uint16_t)std::min<uint32_t>(o.sends, 65535);
     o.frame[o.copyOff] = (uint8_t)copy;
     o.frame[o.copyOff + 1] = (uint8_t)(copy >> 8);
     for (auto& rt : rt_)
-      if (rt.round == o.round && rt.sent.size() == copy) rt.sent.push_back(now);
+      if (rt.round == o.round && rt.sent.size() == copy) {
+        rt.sent.push_back(now);
+        stampCopy = copy;
+        stampRound = o.round;
+      }
   } else if (o.type == FT_ARM && o.sends == 0) {
     // first copy (sent from addOut before copyOff was stored): copy number 0
-    if (rt_[0].round != 0 && rt_[0].sent.empty()) rt_[0].sent.push_back(now);
+    if (rt_[0].round != 0 && rt_[0].sent.empty()) {
+      rt_[0].sent.push_back(now);
+      stampCopy = 0;
+      stampRound = rt_[0].round;
+    }
   }
   if (o.type == FT_SET_CHANNEL && o.afterOff) {
     uint64_t left = o.switchAt > now ? (o.switchAt - now) / MS : 0;
     o.frame[o.afterOff] = (uint8_t)left;
     o.frame[o.afterOff + 1] = (uint8_t)(left >> 8);
   }
-  io_.radioSend(o.frame.data(), o.frame.size());
+  if (send(o.frame.data(), o.frame.size()) && stampCopy >= 0) {
+    armStamps_.push_back({sendNo_, stampRound, (uint16_t)stampCopy, now});
+    if (armStamps_.size() > 64) armStamps_.pop_front();
+  }
   o.sends++;
   o.next = now + (o.ready ? RESEND_SLOW : RESEND_FAST);
 }
@@ -676,7 +707,7 @@ void HubCore::sendAck(const uint8_t mac[6], uint16_t ref, uint64_t now) {
   w.bytes(mac, 6);
   w.u16(ref);
   w.u8(0);
-  io_.radioSend(w.buf, w.n);
+  send(w.buf, w.n);
 }
 
 void HubCore::sendBeacon(uint64_t now) {
@@ -685,7 +716,7 @@ void HubCore::sendBeacon(uint64_t now) {
   w.u8(ch_);
   w.u8(pairOpen_ ? 1 : 0);
   w.u32((uint32_t)((now - start_) / MS));
-  io_.radioSend(w.buf, w.n);
+  send(w.buf, w.n);
   nextBeacon_ = now + BEACON_EVERY;
 }
 
@@ -887,6 +918,9 @@ void HubCore::onRadio(const uint8_t mac[6], const uint8_t* d, size_t n, int rssi
         range_.got++;
         range_.rssi = rssi;
         range_.rssiB = rb;
+        if (range_.rssiN == 0 || rssi < range_.rssiMin) range_.rssiMin = rssi;
+        range_.rssiSum += rssi;
+        range_.rssiN++;
       }
       return;
     }
@@ -964,20 +998,27 @@ void HubCore::tick(uint64_t now) {
       t.bids[0] = range_.bid;
       w.targets(t);
       w.u16(++range_.counter);
-      io_.radioSend(w.buf, w.n);
+      send(w.buf, w.n);
       range_.sent++;
       range_.nextPing = now + 50 * MS;
     }
     if (now >= range_.nextReport) {
       long long loss = range_.sent ? 100 - (long long)range_.got * 100 / range_.sent : 100;
       if (loss < 0) loss = 0;
-      emit(ev("range", true)
-               .num("bid", range_.bid)
-               .num("rssi", range_.rssi)
-               .num("rssi_b", range_.rssiB)
-               .num("loss_pct", loss),
-           true);
+      JObj o = ev("range", true);
+      o.num("bid", range_.bid).num("rssi", range_.rssi).num("rssi_b", range_.rssiB).num("loss_pct", loss);
+      if (range_.rssiN) {
+        // average rounded to the nearest dBm (values are negative)
+        long long n = range_.rssiN, s = range_.rssiSum;
+        long long avg = s >= 0 ? (s + n / 2) / n : -((-s + n / 2) / n);
+        o.num("rssi_min", range_.rssiMin).num("rssi_avg", avg);
+      } else {
+        o.null("rssi_min").null("rssi_avg");   // no answer this second
+      }
+      emit(o, true);
       range_.sent = range_.got = 0;
+      range_.rssiSum = 0;
+      range_.rssiN = 0;
       range_.nextReport = now + SEC;
       if (now >= range_.end) range_.on = false;
     }
